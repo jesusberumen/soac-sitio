@@ -1,0 +1,253 @@
+{
+  "sitio": {
+    "nombre": "SOAC",
+    "nombreLargo": "Sociedad Aeronáutica",
+    "institucion": "Instituto de Ingeniería y Tecnología, UACJ",
+    "ciudad": "Ciudad Juárez, Chihuahua",
+    "descripcionCorta": "Sociedad de estudiantes de ingeniería aeronáutica del IIT. Diseñamos, construimos y probamos aeronaves y sistemas, y colaboramos con la industria del norte de México.",
+    "correo": "contacto@soac.mx",
+    "telefono": "",
+    "formularioEndpoint": "",
+    "claveAdmin": "soac2026",
+    "redes": [
+      {
+        "red": "Instagram",
+        "url": "https://instagram.com/"
+      },
+      {
+        "red": "Facebook",
+        "url": "https://facebook.com/"
+      },
+      {
+        "red": "LinkedIn",
+        "url": "https://linkedin.com/"
+      }
+    ]
+  },
+  "inicio": {
+    "etiqueta": "Sociedad estudiantil · IIT UACJ",
+    "titulo": "Ingeniería aeronáutica hecha en el norte de México",
+    "subtitulo": "Somos estudiantes de ingeniería aeronáutica del IIT. Diseñamos, construimos y probamos aeronaves y sistemas, y buscamos proyectos con empresas e instituciones de la región.",
+    "botonPrincipal": "Quiero unirme",
+    "botonSecundario": "Soy una organización",
+    "aviso": "Convocatoria de nuevos integrantes abierta hasta el 31 de enero de 2027.",
+    "cifras": [
+      {
+        "valor": "3",
+        "etiqueta": "proyectos activos"
+      },
+      {
+        "valor": "5",
+        "etiqueta": "áreas técnicas"
+      },
+      {
+        "valor": "0",
+        "etiqueta": "experiencia previa requerida"
+      }
+    ]
+  },
+  "nosotros": {
+    "titulo": "Quiénes somos",
+    "texto": "SOAC nació en el IIT como un grupo de alumnos de ingeniería aeronáutica que querían construir lo que veían en clase. Hoy trabajamos en equipos por área técnica y llevamos los proyectos desde el cálculo hasta la prueba.\n\nEl siguiente paso es salir de la universidad: trabajar con empresas, talleres y gobierno para resolver problemas reales de la región y formar a los ingenieros que la industria aeroespacial del norte necesita.",
+    "mision": "Formar ingenieros aeronáuticos con experiencia práctica en diseño, manufactura y pruebas, a través de proyectos reales.",
+    "vision": "Ser el referente estudiantil de ingeniería aeronáutica en el norte de México y un socio técnico confiable para la industria regional.",
+    "valores": [
+      "Rigor técnico: todo diseño se calcula, se documenta y se prueba.",
+      "Seguridad antes que calendario.",
+      "Puertas abiertas: no hace falta experiencia previa para entrar."
+    ],
+    "directiva": [
+      {
+        "nombre": "Nombre Apellido",
+        "cargo": "Presidencia",
+        "carrera": "Ing. Aeronáutica, 8.º semestre",
+        "foto": ""
+      },
+      {
+        "nombre": "Nombre Apellido",
+        "cargo": "Dirección técnica",
+        "carrera": "Ing. Aeronáutica, 7.º semestre",
+        "foto": ""
+      },
+      {
+        "nombre": "Nombre Apellido",
+        "cargo": "Vinculación y alianzas",
+        "carrera": "Ing. Aeronáutica, 6.º semestre",
+        "foto": ""
+      },
+      {
+        "nombre": "Nombre Apellido",
+        "cargo": "Tesorería",
+        "carrera": "Ing. Aeronáutica, 5.º semestre",
+        "foto": ""
+      }
+    ],
+    "foto": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Biblioteca_IIT-IADA_obra_del_Arq._Jos%C3%A9_Arturo_Mart%C3%ADnez_Lazo.jpg",
+    "creditoFoto": "Foto: Derconb · CC BY-SA 3.0 · Wikimedia Commons"
+  },
+  "proyectos": [
+    {
+      "titulo": "UAV de ala fija para inspección",
+      "area": "Diseño y estructuras",
+      "estado": "En diseño",
+      "resumen": "Aeronave no tripulada de 2.4 m de envergadura para inspeccionar líneas y cultivos en zonas abiertas de Chihuahua. Fuselaje de fibra de carbono y ala desmontable para transporte en auto.",
+      "lider": "Equipo de estructuras",
+      "imagen": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/CAP_Cessna_172_in_flight_%2820764307010%29.jpg/1280px-CAP_Cessna_172_in_flight_%2820764307010%29.jpg",
+      "credito": "Foto: Civil Air Patrol · CC BY 2.0 · Wikimedia Commons"
+    },
+    {
+      "titulo": "Túnel de viento subsónico",
+      "area": "Aerodinámica",
+      "estado": "En manufactura",
+      "resumen": "Túnel de circuito abierto con sección de prueba de 30 × 30 cm para medir sustentación y resistencia de perfiles fabricados por los propios equipos.",
+      "lider": "Equipo de aerodinámica",
+      "imagen": "",
+      "credito": ""
+    },
+    {
+      "titulo": "Banco de pruebas de motores eléctricos",
+      "area": "Propulsión",
+      "estado": "En pruebas",
+      "resumen": "Celda de carga y adquisición de datos para medir empuje, corriente y temperatura de combinaciones motor-hélice antes de montarlas en un avión.",
+      "lider": "Equipo de propulsión",
+      "imagen": "",
+      "credito": ""
+    }
+  ],
+  "eventos": [
+    {
+      "titulo": "Sesión informativa para nuevos integrantes",
+      "fecha": "2027-01-21",
+      "hora": "13:00",
+      "lugar": "Auditorio del IIT",
+      "tipo": "Reclutamiento",
+      "descripcion": "Presentamos los equipos y los proyectos del semestre. Trae tus dudas.",
+      "enlace": ""
+    },
+    {
+      "titulo": "Taller de materiales compuestos",
+      "fecha": "2027-02-06",
+      "hora": "10:00",
+      "lugar": "Laboratorio de manufactura, IIT",
+      "tipo": "Taller",
+      "descripcion": "Laminado manual de fibra de vidrio y carbono. Cupo limitado a 15 personas.",
+      "enlace": ""
+    },
+    {
+      "titulo": "Visita a planta aeroespacial",
+      "fecha": "2027-03-12",
+      "hora": "09:00",
+      "lugar": "Por confirmar",
+      "tipo": "Visita industrial",
+      "descripcion": "Recorrido por una línea de manufactura de componentes aeroespaciales en Ciudad Juárez.",
+      "enlace": ""
+    }
+  ],
+  "comunidad": {
+    "titulo": "Comunidad",
+    "texto": "Trabajamos en equipos pequeños por área. Cada integrante elige un área al entrar y puede rotar al terminar el semestre. Aceptamos estudiantes de cualquier carrera del IIT y aficionados que quieran aprender.",
+    "areas": [
+      {
+        "nombre": "Aerodinámica",
+        "descripcion": "Perfiles, simulación CFD y pruebas en túnel de viento."
+      },
+      {
+        "nombre": "Estructuras y manufactura",
+        "descripcion": "Cálculo estructural, materiales compuestos, impresión 3D y maquinado."
+      },
+      {
+        "nombre": "Propulsión",
+        "descripcion": "Motores eléctricos, hélices y bancos de prueba."
+      },
+      {
+        "nombre": "Aviónica y control",
+        "descripcion": "Electrónica a bordo, telemetría y controladores de vuelo."
+      },
+      {
+        "nombre": "Vinculación",
+        "descripcion": "Alianzas, redes sociales, eventos y patrocinios."
+      }
+    ],
+    "requisitos": [
+      "Ser estudiante activo de la UACJ o aficionado con ganas de aprender.",
+      "Dedicar al menos 4 horas por semana.",
+      "Asistir a la sesión informativa del semestre."
+    ],
+    "foto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/CAP_cadets_in_Japan_study_a_Cessna_172.JPG/1280px-CAP_cadets_in_Japan_study_a_Cessna_172.JPG",
+    "creditoFoto": "Foto: Senior Airman Andrea Salazar · Public domain · Wikimedia Commons"
+  },
+  "alianzas": {
+    "titulo": "Alianzas y colaboraciones",
+    "texto": "Buscamos trabajar con empresas, instituciones y gobierno en proyectos técnicos, prácticas profesionales y patrocinio. A cambio ofrecemos horas de ingeniería, visibilidad entre estudiantes y acceso temprano a talento.",
+    "ofrecemos": [
+      "Proyectos de ingeniería a la medida, con asesoría docente.",
+      "Presencia de marca en aeronaves, uniformes y eventos.",
+      "Contacto directo con estudiantes para prácticas y empleo.",
+      "Talleres y charlas técnicas en sus instalaciones."
+    ],
+    "socios": [
+      {
+        "nombre": "Tu organización aquí",
+        "tipo": "Patrocinio",
+        "logo": "",
+        "url": ""
+      }
+    ]
+  },
+  "galeria": [
+    {
+      "imagen": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Biblioteca_IIT-IADA_obra_del_Arq._Jos%C3%A9_Arturo_Mart%C3%ADnez_Lazo.jpg",
+      "credito": "Foto: Derconb · CC BY-SA 3.0 · Wikimedia Commons",
+      "pie": "Biblioteca del IIT y del IADA, Ciudad Universitaria",
+      "fecha": "2026-12-05"
+    },
+    {
+      "imagen": "https://upload.wikimedia.org/wikipedia/commons/3/36/Bilioteca_IIT-IADA_interior_obra_del_Arq._Jos%C3%A9_Arturo_Mart%C3%ADnez_Lazo.jpg",
+      "credito": "Foto: Derconb · CC BY-SA 3.0 · Wikimedia Commons",
+      "pie": "Interior de la biblioteca del IIT",
+      "fecha": "2026-11-28"
+    },
+    {
+      "imagen": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Centro_de_Dise%C3%B1o_y_Tecnolog%C3%ADa_Avanzada_obra_del_Arq._Jos%C3%A9_Arturo_Mart%C3%ADnez_Lazo.jpg",
+      "credito": "Foto: Derconb · CC BY-SA 3.0 · Wikimedia Commons",
+      "pie": "Centro de Diseño y Tecnología Avanzada, UACJ",
+      "fecha": "2026-11-20"
+    },
+    {
+      "imagen": "https://upload.wikimedia.org/wikipedia/commons/5/5b/Macroaulas_obra_del_Arq._Jos%C3%A9_Arturo_Mart%C3%ADnez_Lazo.jpg",
+      "credito": "Foto: Derconb · CC BY-SA 3.0 · Wikimedia Commons",
+      "pie": "Macroaulas de Ciudad Universitaria",
+      "fecha": "2026-11-12"
+    },
+    {
+      "imagen": "https://upload.wikimedia.org/wikipedia/commons/6/69/Macroaulas_interior_obra_del_Arq._Jos%C3%A9_Arturo_Mart%C3%ADnez_Lazo.jpg",
+      "credito": "Foto: Derconb · CC BY-SA 3.0 · Wikimedia Commons",
+      "pie": "Interior de las Macroaulas",
+      "fecha": "2026-11-03"
+    },
+    {
+      "imagen": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Escultura_del_Escudo_de_la_Universidad_Aut%C3%B3noma_de_Ciudad_Ju%C3%A1rez.jpg/1280px-Escultura_del_Escudo_de_la_Universidad_Aut%C3%B3noma_de_Ciudad_Ju%C3%A1rez.jpg",
+      "credito": "Foto: Chajofer · CC BY-SA 4.0 · Wikimedia Commons",
+      "pie": "Escultura del escudo de la UACJ",
+      "fecha": "2026-10-25"
+    },
+    {
+      "imagen": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/CAP_Cessna_172_in_flight_%2820764307010%29.jpg/1280px-CAP_Cessna_172_in_flight_%2820764307010%29.jpg",
+      "credito": "Foto: Civil Air Patrol · CC BY 2.0 · Wikimedia Commons",
+      "pie": "Cessna 172 en vuelo (foto de referencia)",
+      "fecha": "2026-10-14"
+    },
+    {
+      "imagen": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/CAP_cadets_in_Japan_study_a_Cessna_172.JPG/1280px-CAP_cadets_in_Japan_study_a_Cessna_172.JPG",
+      "credito": "Foto: Senior Airman Andrea Salazar · Public domain · Wikimedia Commons",
+      "pie": "Cadetes revisando un Cessna 172 (foto de referencia)",
+      "fecha": "2026-10-02"
+    }
+  ],
+  "contacto": {
+    "titulo": "Contacto",
+    "texto": "Escríbenos si quieres unirte, proponer un proyecto o invitarnos a un evento.",
+    "direccion": "Instituto de Ingeniería y Tecnología, Av. del Charro 450 Nte., Ciudad Juárez, Chih.",
+    "horario": "Lunes a viernes, 12:00 a 16:00, durante el semestre"
+  }
+}
