@@ -1,28 +1,41 @@
 import { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Inicio, Nosotros, Proyectos, Eventos, Comunidad, Registro, Alianzas, Galeria, Contacto, PiePagina } from './paginas.jsx';
+import { Inicio, Nosotros, Proyectos, Eventos, Comunidad, Registro, Alianzas, Galeria, Merchandising, Contacto, PiePagina } from './paginas.jsx';
 import { PanelAdmin, Acceso } from './admin.jsx';
-import { Logotipo } from './vectores.jsx';
+import { Logotipo } from './piezas.jsx';
 
 // El contenido publicado viaja dentro del mismo index.html.
 const PUBLICADO = JSON.parse(document.getElementById('soac-contenido').textContent);
-const CLAVE_BORRADOR = 'soac-borrador';
+// Cambia este nombre cuando cambie la estructura del contenido, para no mezclar borradores viejos.
+const CLAVE_BORRADOR = 'soac-borrador-2';
 const CLAVE_SESION = 'soac-admin';
 
 const RUTAS = [
   ['inicio', 'Inicio', Inicio, 'inicio'],
-  ['nosotros', 'Nosotros', Nosotros, 'nosotros'],
-  ['proyectos', 'Proyectos', Proyectos, 'proyectos'],
-  ['eventos', 'Eventos', Eventos, 'eventos'],
+  ['nosotros', 'Quiénes Somos', Nosotros, 'nosotros'],
+  ['proyectos', 'Ejes y Proyectos', Proyectos, 'proyectos'],
+  ['eventos', 'Eventos Sociales', Eventos, 'eventos'],
   ['comunidad', 'Comunidad', Comunidad, 'comunidad'],
   ['alianzas', 'Alianzas', Alianzas, 'alianzas'],
   ['galeria', 'Galería', Galeria, 'galeria'],
+  ['merchandising', 'Merchandising', Merchandising, 'merchandising'],
   ['contacto', 'Contacto', Contacto, 'contacto'],
 ];
 const OCULTAS = { unete: [Registro, 'comunidad'] };
 
+const esObjeto = (x) => x && typeof x === 'object' && !Array.isArray(x);
+// Rellena con lo publicado lo que le falte a un borrador o respaldo de una versión anterior.
+function completar(datos, base = PUBLICADO) {
+  const r = { ...datos };
+  for (const k in base) {
+    if (r[k] === undefined || Array.isArray(r[k]) !== Array.isArray(base[k])) r[k] = base[k];
+    else if (esObjeto(base[k])) r[k] = completar(esObjeto(r[k]) ? r[k] : {}, base[k]);
+    else if (Array.isArray(base[k]) && esObjeto(base[k][0])) r[k] = r[k].filter(esObjeto);
+  }
+  return r;
+}
 function leerBorrador() {
-  try { const b = localStorage.getItem(CLAVE_BORRADOR); return b ? JSON.parse(b) : null; } catch { return null; }
+  try { const b = localStorage.getItem(CLAVE_BORRADOR); return b ? completar(JSON.parse(b)) : null; } catch { return null; }
 }
 const rutaActual = () => (location.hash.replace(/^#\/?/, '') || 'inicio').split('?')[0];
 
@@ -81,12 +94,13 @@ function App() {
   else if (ruta !== 'admin') { Pagina = Inicio; seccion = 'inicio'; }
 
   const s = contenido.sitio;
+  const colores = { '--marino': s.colores.marino, '--dorado': s.colores.dorado, '--cielo': s.colores.cielo };
   return (
-    <div className={'sitio' + (panel ? ' con-panel' : '')}>
-      <a href="#contenido" className="saltar">Saltar al contenido</a>
+    <div className={'sitio' + (panel ? ' con-panel' : '')} style={colores}>
+      <a href="#contenido" className="saltar" onClick={(e) => { e.preventDefault(); document.getElementById('contenido').focus(); }}>Saltar al contenido</a>
       <header className="barra">
         <a href="#/inicio" className="marca" aria-label={`${s.nombre}, inicio`}>
-          <Logotipo className="marca-logo" />
+          <Logotipo s={s} className="marca-logo" />
           <span><strong>{s.nombre}</strong><small>{s.nombreLargo}</small></span>
         </a>
         <button type="button" className="menu-boton" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu(!menu)}>
@@ -96,7 +110,7 @@ function App() {
           {RUTAS.map(([clave, nombre]) => (
             <a key={clave} href={`#/${clave}`} aria-current={ruta === clave ? 'page' : undefined}>{nombre}</a>
           ))}
-          <a href="#/unete" className="boton chico">Únete</a>
+          <a href="#/unete" className="boton dorado chico">Únete</a>
         </nav>
       </header>
 
@@ -104,16 +118,16 @@ function App() {
         <button type="button" className="abrir-panel" onClick={() => setPanel(true)}>Editar esta página</button>
       )}
 
-      <main id="contenido">
+      <main id="contenido" tabIndex="-1">
         {ruta === 'admin' && !admin ? <Acceso clave={s.claveAdmin} entrar={entrar} />
-          : ruta === 'admin' ? <p className="pagina">Ya iniciaste sesión. Usa el botón “Editar esta página”.</p>
-            : <Pagina c={contenido} enviar={enviar} />}
+          : ruta === 'admin' ? <p className="ancho pagina">Ya iniciaste sesión. Usa el botón “Editar esta página”.</p>
+            : <Pagina key={ruta} c={contenido} enviar={enviar} admin={admin} />}
       </main>
 
-      <PiePagina c={contenido} />
+      <PiePagina c={contenido} rutas={RUTAS} />
 
       {admin && panel && (
-        <PanelAdmin key={seccion} contenido={contenido} setContenido={setContenido} publicado={PUBLICADO}
+        <PanelAdmin key={seccion} contenido={contenido} setContenido={setContenido} completar={completar} publicado={PUBLICADO}
           cerrar={() => setPanel(false)} salir={salir} seccionInicial={seccion} />
       )}
     </div>
