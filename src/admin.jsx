@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { SECCIONES } from './esquema.js';
+import { SECCIONES, CAMPOS_ENCABEZADO } from './esquema.js';
 import { documentoHTML } from './plantilla.js';
 
 // ---------- utilidades ----------
@@ -11,7 +11,7 @@ function descargar(nombre, texto, tipo) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// Reduce la foto a 1400 px de ancho y la guarda como JPEG dentro del contenido.
+// Reduce la foto al ancho indicado y la guarda como JPEG dentro del contenido.
 function leerImagen(archivo, ancho = 1400) {
   return new Promise((ok, mal) => {
     const lector = new FileReader();
@@ -39,7 +39,7 @@ export function sitioCompleto(contenido) {
   return documentoHTML({
     titulo: `${contenido.sitio.nombre} · ${contenido.sitio.nombreLargo}`,
     descripcion: contenido.sitio.descripcionCorta || '',
-    css, contenido, js,
+    imagen: contenido.inicio.foto, css, contenido, js,
   });
 }
 
@@ -63,8 +63,17 @@ function Campo({ campo, valor, cambiar }) {
           </select>
         </div>
       );
+    case 'color':
+      return <div className="campo campo-color">{etiqueta}<input id={id} type="color" value={valor || '#000000'} onChange={(e) => cambiar(e.target.value)} /></div>;
+    case 'grupo':
+      return (
+        <fieldset className="campo lista">
+          <legend>{campo.etiqueta}</legend>
+          {campo.campos.map((c) => <Campo key={c.clave} campo={c} valor={valor?.[c.clave]} cambiar={(v) => cambiar({ ...valor, [c.clave]: v })} />)}
+        </fieldset>
+      );
     case 'imagen':
-      return <CampoImagen id={id} etiqueta={etiqueta} valor={valor} cambiar={cambiar} />;
+      return <CampoImagen id={id} campo={campo} etiqueta={etiqueta} valor={valor} cambiar={cambiar} />;
     case 'frases':
       return <CampoFrases campo={campo} valor={valor || []} cambiar={cambiar} />;
     case 'lista':
@@ -74,7 +83,7 @@ function Campo({ campo, valor, cambiar }) {
   }
 }
 
-function CampoImagen({ id, etiqueta, valor, cambiar }) {
+function CampoImagen({ id, campo, etiqueta, valor, cambiar }) {
   const [error, setError] = useState('');
   const esArchivo = valor && valor.startsWith('data:');
   return (
@@ -87,12 +96,13 @@ function CampoImagen({ id, etiqueta, valor, cambiar }) {
             Subir foto
             <input type="file" accept="image/*" hidden onChange={async (e) => {
               const f = e.target.files[0]; if (!f) return;
-              try { cambiar(await leerImagen(f)); setError(''); } catch { setError('No se pudo leer la imagen.'); }
+              try { cambiar(await leerImagen(f, campo.ancho)); setError(''); } catch { setError('No se pudo leer la imagen.'); }
               e.target.value = '';
             }} />
           </label>
           {valor && <button type="button" className="boton chico fantasma" onClick={() => cambiar('')}>Quitar</button>}
           <input id={id} type="url" placeholder="o pega el enlace de una imagen" value={esArchivo ? '' : valor || ''} onChange={(e) => cambiar(e.target.value)} />
+          <small>Medida recomendada: {campo.medida}</small>
           {error && <p className="error">{error}</p>}
         </div>
       </div>
@@ -162,7 +172,7 @@ function EditorLista({ campos, nuevo, titulo, etiqueta, valor, cambiar, ordenar 
 
 // ---------- panel ----------
 
-export function PanelAdmin({ contenido, setContenido, publicado, cerrar, salir, seccionInicial }) {
+export function PanelAdmin({ contenido, setContenido, completar, publicado, cerrar, salir, seccionInicial }) {
   const [tab, setTab] = useState(seccionInicial || 'inicio');
   const [aviso, setAviso] = useState('');
   const sec = SECCIONES.find((s) => s.clave === tab);
@@ -190,6 +200,10 @@ export function PanelAdmin({ contenido, setContenido, publicado, cerrar, salir, 
       </nav>
 
       <div className="panel-cuerpo">
+        {contenido.encabezados[tab] && (
+          <Campo key={'enc' + tab} campo={{ tipo: 'grupo', etiqueta: 'Encabezado de la página', campos: CAMPOS_ENCABEZADO }} valor={contenido.encabezados[tab]}
+            cambiar={(v) => setContenido({ ...contenido, encabezados: { ...contenido.encabezados, [tab]: v } })} />
+        )}
         {sec.esLista
           ? <EditorLista campos={sec.campos} nuevo={sec.nuevo} titulo={sec.titulo} valor={valor} cambiar={cambiar} ordenar={sec.ordenar} />
           : sec.campos.map((c) => <Campo key={tab + c.clave} campo={c} valor={valor[c.clave]} cambiar={(v) => cambiar({ ...valor, [c.clave]: v })} />)}
@@ -217,7 +231,7 @@ export function PanelAdmin({ contenido, setContenido, publicado, cerrar, salir, 
                 try {
                   const datos = JSON.parse(t);
                   if (!datos.sitio || !datos.inicio) throw new Error();
-                  setContenido(datos); notificar('Respaldo cargado.');
+                  setContenido(completar(datos)); notificar('Respaldo cargado.');
                 } catch { notificar('Ese archivo no es un respaldo válido de SOAC.'); }
               });
               e.target.value = '';

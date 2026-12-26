@@ -101,18 +101,6 @@ export function Turbofan({ className }) {
   );
 }
 
-// Marcas de cabecera de pista con número de designación.
-export function Pista({ numero = '36', className }) {
-  return (
-    <svg className={className} viewBox="0 0 400 120" preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Cabecera de pista ${numero}`}>
-      {Array.from({ length: 8 }, (_, i) => (
-        <rect key={i} x={i < 4 ? 20 + i * 26 : 276 + (i - 4) * 26} y="10" width="14" height="100" className="v-franja" />
-      ))}
-      <text x="200" y="88" textAnchor="middle" className="v-numero">{numero}</text>
-    </svg>
-  );
-}
-
 // Rosa de rumbos simplificada para fondos de sección.
 export function Rumbos({ className }) {
   return (
@@ -134,12 +122,4 @@ export function Rumbos({ className }) {
 export function DibujoRelleno({ indice = 0, className }) {
   const D = [AvionPlanta, Turbofan, PerfilAlar, Rumbos][indice % 4];
   return <div className={'relleno-dibujo ' + (className || '')}><D className="dibujo" /></div>;
-}
-
-export function Logotipo({ className }) {
-  return (
-    <svg className={className} viewBox="0 0 40 40" aria-hidden="true">
-      <path d="M20,3 C22,3 23,7 23,12 L23,16 L37,19 L37,23 L23,23 L22,32 L28,34 L28,37 L12,37 L12,34 L18,32 L17,23 L3,23 L3,19 L17,16 L17,12 C17,7 18,3 20,3 Z" />
-    </svg>
-  );
 }
