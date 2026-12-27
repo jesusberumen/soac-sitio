@@ -26,12 +26,11 @@ export const SECCIONES = [
     clave: 'inicio', nombre: 'Inicio', campos: [
       texto('titulo', 'Título principal'),
       parrafo('subtitulo', 'Subtítulo'),
-      imagen('foto', 'Foto de portada', PORTADA, 1920), texto('creditoFoto', 'Crédito de la foto'),
+      imagen('foto', 'Foto de portada', PORTADA, 1920),
       texto('botonPrincipal', 'Botón principal (baja a Quiénes somos)'),
       texto('botonSecundario', 'Botón secundario (lleva a Alianzas)'),
       texto('aviso', 'Aviso destacado (déjalo vacío para ocultarlo)'),
-      texto('cifrasTitulo', 'Título de la sección de impacto'),
-      lista('cifras', 'Cifras', [texto('valor', 'Número'), texto('etiqueta', 'Descripción')], { valor: '', etiqueta: '' }, { titulo: (c) => `${c.valor} ${c.etiqueta}` }),
+      texto('trayectoriaTitulo', 'Título de la sección Quiénes somos'),
     ],
   },
   {
@@ -70,7 +69,7 @@ export const SECCIONES = [
   {
     clave: 'comunidad', nombre: 'Comunidad', campos: [
       parrafo('texto', 'Introducción', { filas: 8 }),
-      imagen('foto', 'Foto'), texto('creditoFoto', 'Crédito de la foto'),
+      imagen('foto', 'Foto'),
       lista('areas', 'Áreas', [texto('nombre', 'Nombre'), parrafo('descripcion', 'Descripción')], { nombre: '', descripcion: '' }, { titulo: (a) => a.nombre }),
       puntos('requisitos', 'Requisitos'),
     ],
@@ -79,7 +78,7 @@ export const SECCIONES = [
     clave: 'alianzas', nombre: 'Alianzas', campos: [
       texto('titulo', 'Título de la invitación'),
       parrafo('texto', 'Texto', { filas: 6 }),
-      imagen('foto', 'Foto de la invitación en Inicio'), texto('creditoFoto', 'Crédito de la foto'),
+      imagen('foto', 'Foto de la invitación en Inicio'),
       puntos('ofrecemos', 'Qué ofrecemos'),
       lista('socios', 'Aliados y patrocinadores', [texto('nombre', 'Nombre'), texto('tipo', 'Tipo de alianza'), imagen('logo', 'Logotipo', '600 px de ancho, PNG transparente', 600), texto('url', 'Sitio web', { tipoInput: 'url' })],
         { nombre: '', tipo: 'Patrocinio', logo: '', url: '' }, { titulo: (s) => s.nombre }),
@@ -100,8 +99,10 @@ export const SECCIONES = [
   },
   {
     clave: 'instagram', nombre: 'Instagram', campos: [
-      texto('titulo', 'Título'), parrafo('texto', 'Texto', { filas: 2 }), texto('perfil', 'Enlace del perfil', { tipoInput: 'url' }),
-      frases('publicaciones', 'Enlaces de publicaciones (opcional; si está vacío se muestra el perfil completo)'),
+      texto('titulo', 'Título'), texto('perfil', 'Enlace del perfil', { tipoInput: 'url' }),
+      texto('conexion', 'Conexión automática: dirección del feed JSON de behold.so (feeds.behold.so/…). Con ella, las fotos se actualizan solas.', { tipoInput: 'url' }),
+      lista('fotos', 'Fotos que se muestran sin conexión automática', [imagen('imagen', 'Foto', '900 × 600 px', 900), texto('pie', 'Qué se ve en la foto'), texto('enlace', 'Enlace de la publicación', { tipoInput: 'url' })],
+        { imagen: '', pie: '', enlace: '' }, { titulo: (f) => f.pie || 'Foto sin descripción' }),
     ],
   },
   { clave: 'contacto', nombre: 'Contacto', campos: [texto('direccion', 'Dirección'), texto('horario', 'Horario de atención')] },
@@ -111,6 +112,7 @@ export const SECCIONES = [
       grupo('colores', 'Colores del sitio', [color('marino', 'Fondo oscuro'), color('dorado', 'Color de acento'), color('cielo', 'Color secundario')]),
       texto('nombre', 'Siglas'), texto('nombreLargo', 'Nombre completo'), texto('institucion', 'Institución'), texto('ciudad', 'Ciudad'),
       parrafo('descripcionCorta', 'Descripción para buscadores y pie de página'),
+      texto('creditoFotos', 'Créditos de fotografía (pie de página)'),
       texto('correo', 'Correo que recibe los formularios', { tipoInput: 'email' }), texto('telefono', 'Teléfono'),
       texto('formularioEndpoint', 'Dirección de Formspree u otro servicio (opcional). Si está vacío, los formularios abren el correo del visitante.', { tipoInput: 'url' }),
       lista('redes', 'Redes sociales', [texto('red', 'Red'), texto('url', 'Enlace', { tipoInput: 'url' })], { red: '', url: '' }, { titulo: (r) => r.red }),
