@@ -28,94 +28,89 @@ const separar = (eventos) => {
 
 export function Inicio({ c }) {
   const { proximos, realizados } = separar(c.eventos);
-  const destacados = [...proximos, ...realizados].slice(0, 3);
   const i = c.inicio;
   return (
     <>
       <section className="portada">
-        {i.foto && <img className="fondo" src={medida(i.foto, 1920)} alt="" fetchPriority="high" />}
+        {i.foto && <img src={medida(i.foto, 1920)} alt="" fetchPriority="high" />}
         <div className="ancho">
           <h1>{i.titulo}</h1>
-          <p>{i.subtitulo}</p>
-          <div className="acciones">
-            <button type="button" className="boton dorado" onClick={() => document.getElementById('impacto').scrollIntoView()}>{i.botonPrincipal}</button>
-            <a className="boton claro" href="#/alianzas">{i.botonSecundario}</a>
+          <div>
+            <p>{i.subtitulo}</p>
+            <div className="acciones">
+              <button type="button" className="boton dorado" onClick={() => document.getElementById('impacto').scrollIntoView()}>{i.botonPrincipal}</button>
+              <a className="boton claro" href="#/alianzas">{i.botonSecundario}</a>
+            </div>
           </div>
         </div>
-        {i.creditoFoto && <small className="credito">{i.creditoFoto}</small>}
       </section>
       {i.aviso && <p className="franja-aviso"><span className="ancho">{i.aviso}</span></p>}
 
       <section className="banda" id="impacto">
-        <div className="ancho">
-          <h2>{i.cifrasTitulo}</h2>
-          <div className="dos-col">
-            <div className="destacado">{parrafos(c.nosotros.texto)}
-              <a className="enlace" href="#/nosotros">Conoce la misión, la visión y la mesa directiva</a>
-            </div>
-            {i.cifras.length > 0 && (
-              <dl className="cifras">{i.cifras.map((x, k) => <div key={k}><dt>{x.etiqueta}</dt><dd>{x.valor}</dd></div>)}</dl>
-            )}
+        <div className="ancho dos-col">
+          <div>
+            <h2>{i.trayectoriaTitulo}</h2>
+            <div className="destacado">{parrafos(c.nosotros.texto)}</div>
+            <a className="enlace" href="#/nosotros">Misión, visión y mesa directiva</a>
+          </div>
+          <div>
+            {proximos.length > 0 && <><h3>Próximos eventos</h3><ListaBreve eventos={proximos.slice(0, 3)} /></>}
+            {realizados.length > 0 && <><h3>Trayectoria</h3><ListaBreve eventos={realizados.slice(0, 5)} /></>}
+            <a className="enlace" href="#/eventos">Ver eventos</a>
           </div>
         </div>
       </section>
 
-      {c.ejes.length > 0 && (
-        <section className="banda marino">
-          <div className="ancho">
-            <div className="titulo-fila"><h2>Nuestros ejes de trabajo</h2><a className="enlace" href="#/proyectos">Ver ejes y proyectos</a></div>
-            <ul className="mosaico">
-              {c.ejes.map((e, k) => (
-                <li key={k}><a href="#/proyectos"><Imagen src={e.imagen} ancho={800} indice={k} loading="lazy" /><h3>{e.titulo}</h3></a></li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      )}
-
-      {destacados.length > 0 && (
-        <section className="banda">
-          <div className="ancho">
-            <div className="titulo-fila"><h2>{proximos.length ? 'Eventos' : 'Lo que ya hicimos'}</h2><a className="enlace" href="#/eventos">Ver todos los eventos</a></div>
-            <ul className="tarjetas">
-              {destacados.map((e, k) => (
-                <li key={k}>
-                  <PortadaEvento e={e} s={c.sitio} ancho={800} />
-                  <p className="meta">{fechaEvento(e)}</p>
-                  <h3>{e.titulo}</h3>
-                  <p>{e.descripcion}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      )}
-
-      <InvitacionEmpresas c={c} />
+      {c.ejes.length > 0 && <EjesInicio ejes={c.ejes} />}
       <Instagram c={c} />
+      <InvitacionEmpresas c={c} />
     </>
+  );
+}
+
+function ListaBreve({ eventos }) {
+  return (
+    <ol className="breve">
+      {eventos.map((e, i) => <li key={i}><time dateTime={e.fecha}>{fechaEvento(e)}</time><strong>{e.titulo}</strong></li>)}
+    </ol>
+  );
+}
+
+// La foto cambia con el eje señalado.
+function EjesInicio({ ejes }) {
+  const [activo, setActivo] = useState(0);
+  const visible = Math.min(activo, ejes.length - 1);
+  return (
+    <section className="ejes-inicio">
+      <div className="ejes-foto">
+        {ejes.map((e, i) => e.imagen && <img key={i} src={medida(e.imagen, 1400)} alt="" className={i === visible ? 'visible' : ''} loading="lazy" />)}
+      </div>
+      <div className="ejes-lista">
+        <h2>Ejes de trabajo</h2>
+        <ul>
+          {ejes.map((e, i) => (
+            <li key={i}><a href="#/proyectos" className={i === visible ? 'activo' : ''} onMouseEnter={() => setActivo(i)} onFocus={() => setActivo(i)}>{e.titulo}</a></li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
 
 function InvitacionEmpresas({ c }) {
   const a = c.alianzas;
   return (
-    <section className="invitacion">
-      <Foto src={a.foto} credito={a.creditoFoto} ancho={1400} />
-      <div>
+    <section className="banda">
+      <div className="ancho invitacion">
         <h2>{a.titulo}</h2>
-        <p>{a.texto}</p>
-        <a className="boton dorado" href="#/alianzas">Vincúlate con nosotros</a>
+        <div>
+          <p>{a.texto}</p>
+          <a className="boton" href="#/alianzas">{c.inicio.botonSecundario}</a>
+        </div>
       </div>
+      {a.foto && <img className="panoramica" src={medida(a.foto, 1920)} alt="" loading="lazy" />}
     </section>
   );
-}
-
-// Foto del evento o, si aún no hay, el logotipo sobre fondo oscuro.
-function PortadaEvento({ e, s, ancho }) {
-  return e.imagen
-    ? <Foto src={e.imagen} credito={e.credito} ancho={ancho} />
-    : <div className="foto sin-foto"><Logotipo s={s} /></div>;
 }
 
 // ---------- Quiénes Somos ----------
@@ -148,12 +143,12 @@ export function Nosotros({ c }) {
         <section className="banda">
           <div className="ancho">
             <h2>Mesa directiva</h2>
-            <ul className="personas">
+            <ul className={'personas' + (n.directiva.some((p) => p.foto) ? ' con-retratos' : '')}>
               {n.directiva.map((p, i) => (
                 <li key={i}>
-                  {p.foto ? <img src={p.foto} alt="" loading="lazy" /> : <div className="sin-retrato" aria-hidden="true">{/^por asignar$/i.test(p.nombre) ? <Logotipo s={c.sitio} /> : iniciales(p.nombre)}</div>}
-                  <strong>{p.nombre}</strong>
+                  {p.foto && <img src={p.foto} alt="" loading="lazy" />}
                   <span>{p.cargo}</span>
+                  <strong>{p.nombre}</strong>
                 </li>
               ))}
             </ul>
@@ -163,7 +158,6 @@ export function Nosotros({ c }) {
     </>
   );
 }
-const iniciales = (n = '') => n.split(' ').filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
 
 // ---------- Ejes y Proyectos ----------
 
@@ -175,7 +169,7 @@ export function Proyectos({ c }) {
         <div className="ancho ejes">
           {c.ejes.map((e, i) => (
             <article key={i} className="eje">
-              <Foto src={e.imagen} credito={e.credito} indice={i} />
+              {e.imagen && <Foto src={e.imagen} credito={e.credito} indice={i} />}
               <div><h2>{e.titulo}</h2>{parrafos(e.texto)}</div>
             </article>
           ))}
@@ -185,14 +179,15 @@ export function Proyectos({ c }) {
         <section className="banda gris">
           <div className="ancho">
             <h2>Proyectos</h2>
-            <ul className="tarjetas">
+            <ul className="filas">
               {c.proyectos.map((p, i) => (
                 <li key={i}>
-                  <Foto src={p.imagen} credito={p.credito} ancho={800} indice={i} />
-                  <p className="meta">{[p.area, p.estado].filter(Boolean).join(' · ')}</p>
-                  <h3>{p.titulo}</h3>
-                  <p>{p.resumen}</p>
-                  {p.lider && <small>Responsable: {p.lider}</small>}
+                  <div><h3>{p.titulo}</h3><p className="meta">{[p.area, p.estado].filter(Boolean).join(', ')}</p></div>
+                  <div>
+                    <p>{p.resumen}</p>
+                    {p.lider && <p>Responsable: {p.lider}</p>}
+                    {p.imagen && <Foto src={p.imagen} credito={p.credito} />}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -220,17 +215,19 @@ function descargarICS(e, sitio) {
   Object.assign(document.createElement('a'), { href: url, download: 'evento-soac.ics' }).click();
 }
 
-function EventoRealizado({ e, s, admin }) {
+function EventoRealizado({ e, admin }) {
   const [abierta, setAbierta] = useState(null);
   const fotos = (e.fotos || []).filter((f) => f.imagen);
   return (
     <article className="realizado">
-      <PortadaEvento e={e} s={s} />
       <div>
-        <p className="meta">{[e.tipo, fechaEvento(e)].filter(Boolean).join(' · ')}</p>
+        <p className="meta"><time dateTime={e.fecha}>{fechaEvento(e)}</time></p>
+        {e.lugar && <p>{e.lugar}</p>}
+      </div>
+      <div>
         <h3>{e.titulo}</h3>
         {parrafos(e.descripcion)}
-        {e.lugar && <p className="lugar">{e.lugar}</p>}
+        {e.imagen && <Foto src={e.imagen} credito={e.credito} />}
       </div>
       {fotos.length > 0 && (
         <ul className="tira">
@@ -280,7 +277,7 @@ export function Eventos({ c, admin }) {
         <section className="banda">
           <div className="ancho">
             <h2>Eventos realizados</h2>
-            {realizados.map((e, i) => <EventoRealizado key={e.titulo + i} e={e} s={c.sitio} admin={admin} />)}
+            {realizados.map((e, i) => <EventoRealizado key={e.titulo + i} e={e} admin={admin} />)}
           </div>
         </section>
       )}
@@ -290,11 +287,11 @@ export function Eventos({ c, admin }) {
             <h2>Calendario aeronáutico</h2>
             <h3>{dia ? fechaLarga(dia) : 'Próximos eventos'}</h3>
             {dia && <button type="button" className="boton-texto" onClick={() => setDia(null)}>Ver los próximos</button>}
-            {lista.length === 0 ? <p>Pronto anunciaremos las siguientes fechas. Mientras tanto, síguenos en Instagram.</p> : (
+            {lista.length === 0 ? <p>No hay fechas programadas por ahora.</p> : (
               <ul className="lista-eventos">
                 {lista.map((e, i) => (
                   <li key={i}>
-                    <p className="meta">{[fechaEvento(e), e.hora && `${e.hora} h`, e.lugar].filter(Boolean).join(' · ')}</p>
+                    <p className="meta">{[fechaEvento(e), e.hora && `${e.hora} h`, e.lugar].filter(Boolean).join(', ')}</p>
                     <h4>{e.titulo}</h4>
                     <p>{e.descripcion}</p>
                     {ultimoDia(e) >= hoy && (
@@ -342,7 +339,7 @@ export function Comunidad({ c }) {
       <section className="banda">
         <div className="ancho dos-col centrado">
           <div className="destacado">{parrafos(k.texto)}</div>
-          <Foto src={k.foto} credito={k.creditoFoto} indice={1} />
+          {k.foto && <Foto src={k.foto} />}
         </div>
       </section>
       <section className="banda gris">
@@ -489,9 +486,9 @@ export function Merchandising({ c, enviar }) {
             <ul className="tarjetas productos">
               {m.productos.map((p, i) => (
                 <li key={i}>
-                  {p.imagen ? <Foto src={p.imagen} alt={p.nombre} ancho={800} /> : <div className="foto sin-foto"><Logotipo s={c.sitio} /></div>}
+                  {p.imagen ? <Foto src={p.imagen} alt={p.nombre} ancho={800} /> : null}
                   <h3>{p.nombre}</h3>
-                  <p className="precio">{[p.precio, p.estado !== 'Disponible' && p.estado].filter(Boolean).join(' · ')}</p>
+                  <p className="precio">{[p.precio, p.estado !== 'Disponible' && p.estado].filter(Boolean).join(', ')}</p>
                   <p>{p.descripcion}</p>
                 </li>
               ))}
@@ -502,9 +499,8 @@ export function Merchandising({ c, enviar }) {
       <section className="banda gris">
         <div className="ancho dos-col">
           <div>
-            <h2>{disponibles.length ? 'Haz tu pedido' : 'Muy pronto'}</h2>
+            <h2>{disponibles.length ? 'Haz tu pedido' : 'Todavía no hay artículos'}</h2>
             <div className="destacado"><p>{disponibles.length ? 'Dinos qué artículo quieres y te confirmamos por correo disponibilidad, pago y entrega.' : m.texto}</p></div>
-            <Logotipo s={c.sitio} className="sello-grande" />
           </div>
           <div className="caja-form">
             <Formulario enviar={enviar} asunto="Merchandising" campos={[
@@ -567,6 +563,7 @@ export function PiePagina({ c, rutas }) {
           <span>{s.ciudad}</span>
         </address>
       </div>
+      {s.creditoFotos && <p className="ancho pie-creditos">{s.creditoFotos}</p>}
       <p className="ancho pie-final"><span>© {new Date().getFullYear()} {s.nombreLargo}</span><a href="#/admin">Admin</a></p>
     </footer>
   );
