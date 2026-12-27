@@ -22,8 +22,8 @@ JPG, horizontales salvo que se indique. Es mejor enviar el original sin recortar
 
 | Espacio | Medida | Peso máximo | Encuadre |
 | --- | --- | --- | --- |
-| Portada de Inicio | 1920 × 1080 px | 500 KB | Avión a la derecha; el título tapa la mitad izquierda |
-| Encabezado de cada página (8) | 1920 × 1080 px | 400 KB | Se ve una franja ancha; sujeto al centro o a la derecha |
+| Portada de Inicio | 1920 × 1080 px | 500 KB | Se ve una franja ancha; avión completo y al centro |
+| Encabezado de cada página (8) | 1920 × 1080 px | 400 KB | Se ve una franja ancha; sujeto al centro |
 | Ejes (4), Quiénes Somos, Comunidad, Alianzas, proyectos | 1400 × 933 px (3:2) | 300 KB | Sujeto centrado |
 | Evento, foto principal y galería | 1400 × 933 px (3:2) | 300 KB | De 6 a 12 fotos por evento |
 | Galería general | 1600 × 1067 px (3:2) | 350 KB | Libre |
@@ -33,7 +33,10 @@ JPG, horizontales salvo que se indique. Es mejor enviar el original sin recortar
 
 ## Instagram
 
-Las páginas de Inicio, Comunidad y Galería insertan el perfil con el código oficial de Instagram. La cuenta debe ser pública y permitir inserciones. Para mostrar publicaciones concretas, pega sus enlaces en el panel, sección Instagram.
+Las páginas de Inicio, Comunidad y Galería muestran hasta cuatro publicaciones con el diseño del sitio. Hay dos formas de llenarlas en el panel, sección Instagram:
+
+- A mano: sube la foto y pega el enlace de la publicación.
+- Automática: crea una cuenta en behold.so, conecta @soac.mx (debe ser cuenta de empresa o de creador), crea un feed de tipo JSON y pega su dirección en "Conexión automática". El plan gratuito entrega hasta 6 publicaciones.
 
 ## Límites que conviene saber
 

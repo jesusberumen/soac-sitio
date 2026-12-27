@@ -30,11 +30,8 @@ export function Foto({ src, credito, className, alt, ancho, indice }) {
 export function Encabezado({ e }) {
   return (
     <header className={'encabezado' + (e.foto ? ' con-foto' : '')}>
-      {e.foto && <img className="fondo" src={medida(e.foto, 1920)} alt="" />}
-      <div className="ancho">
-        <h1>{e.titulo}</h1>
-        {e.texto && <p>{e.texto}</p>}
-      </div>
+      <div><h1>{e.titulo}</h1>{e.texto && <p>{e.texto}</p>}</div>
+      {e.foto && <img src={medida(e.foto, 1400)} alt="" />}
     </header>
   );
 }
@@ -79,47 +76,45 @@ export function Visor({ fotos, indice, cambiar }) {
 
 // ---------- Instagram ----------
 
-// Usa el código de inserción oficial. El script de Instagram reemplaza el bloque por el perfil
-// o la publicación; si no carga (bloqueadores, sin conexión), se queda la tarjeta con el enlace.
-function Insercion({ url, s }) {
-  const caja = useRef(null);
-  useEffect(() => {
-    const nodo = caja.current;
-    const enlace = url.split('?')[0].replace(/\/?$/, '/');
-    const bloque = document.createElement('blockquote');
-    bloque.className = 'instagram-media ig-tarjeta';
-    bloque.dataset.instgrmPermalink = enlace + '?utm_source=ig_embed';
-    bloque.dataset.instgrmVersion = '14';
-    if (s.logo) bloque.append(Object.assign(document.createElement('img'), { src: s.logo, alt: '' }));
-    const a = Object.assign(document.createElement('a'), { href: enlace, target: '_blank', rel: 'noopener', textContent: 'Ver en Instagram' });
-    bloque.append(a);
-    nodo.replaceChildren(bloque);
-    if (window.instgrm) window.instgrm.Embeds.process();
-    else if (!document.getElementById('ig-script')) {
-      document.body.append(Object.assign(document.createElement('script'), { id: 'ig-script', async: true, src: 'https://www.instagram.com/embed.js' }));
-    }
-    return () => nodo.replaceChildren();
-  }, [url, s.logo]);
-  return <div className="ig-insercion" ref={caja} />;
-}
+const enInstagram = (u) => /^https:\/\/(www\.)?instagram\.com\/[^/?#]+/.test(u || '');
 
-const esInstagram = (u) => /^https:\/\/(www\.)?instagram\.com\/[^/?#]+/.test(u || '');
+// Publicaciones recientes con el diseño del sitio. Con una conexión de behold.so se actualizan solas;
+// sin ella, o si falla, se muestran las fotos elegidas en el panel.
+function usePublicaciones(g) {
+  const [vivas, setVivas] = useState(null);
+  useEffect(() => {
+    setVivas(null);
+    if (!/^https:\/\/feeds\.behold\.so\/\w+/.test(g.conexion || '')) return;
+    const corte = new AbortController();
+    fetch(g.conexion, { signal: corte.signal }).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => {
+      const lista = (d.posts || []).map((p) => ({
+        imagen: p.sizes?.medium?.mediaUrl || p.thumbnailUrl || p.mediaUrl,
+        pie: (p.altText || p.prunedCaption || p.caption || '').slice(0, 140),
+        enlace: p.permalink,
+      })).filter((p) => p.imagen);
+      if (lista.length) setVivas(lista);
+    }).catch(() => {});
+    return () => corte.abort();
+  }, [g.conexion]);
+  return (vivas || g.fotos.filter((f) => f.imagen)).slice(0, 4);
+}
 
 export function Instagram({ c }) {
   const g = c.instagram;
-  if (!esInstagram(g.perfil)) return null;
+  const fotos = usePublicaciones(g);
+  if (!enInstagram(g.perfil)) return null;
   const usuario = g.perfil.split('?')[0].replace(/\/$/, '').split('/').pop();
-  const posts = g.publicaciones.filter(esInstagram);
   return (
-    <section className="banda gris">
-      <div className={'ancho instagram' + (posts.length ? ' con-posts' : '')}>
-        <div>
-          <h2>{g.titulo}</h2>
-          <p>{g.texto}</p>
-          <a className="boton" href={g.perfil} target="_blank" rel="noopener">Seguir a @{usuario}</a>
-        </div>
-        <div className="ig-lista">{(posts.length ? posts : [g.perfil]).map((u) => <Insercion key={u} url={u} s={c.sitio} />)}</div>
-      </div>
+    <section className={'instagram fotos-' + fotos.length} aria-label={g.titulo}>
+      <a className="ig-perfil" href={g.perfil} target="_blank" rel="noopener">
+        <h2>{g.titulo}</h2>
+        <span>@{usuario}</span>
+      </a>
+      {fotos.map((f, i) => (
+        <a key={i} className="ig-foto" href={enInstagram(f.enlace) ? f.enlace : g.perfil} target="_blank" rel="noopener">
+          <img src={f.imagen} alt={f.pie || 'Publicación en Instagram'} loading="lazy" />
+        </a>
+      ))}
     </section>
   );
 }

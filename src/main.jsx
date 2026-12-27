@@ -7,7 +7,7 @@ import { Logotipo } from './piezas.jsx';
 // El contenido publicado viaja dentro del mismo index.html.
 const PUBLICADO = JSON.parse(document.getElementById('soac-contenido').textContent);
 // Cambia este nombre cuando cambie la estructura del contenido, para no mezclar borradores viejos.
-const CLAVE_BORRADOR = 'soac-borrador-2';
+const CLAVE_BORRADOR = 'soac-borrador-3';
 const CLAVE_SESION = 'soac-admin';
 
 const RUTAS = [
