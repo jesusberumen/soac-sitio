@@ -2,6 +2,7 @@
 // y GitHub Pages actualiza el sitio. La clave (token) la escribe cada editor en su navegador;
 // NUNCA debe escribirse en este código ni en el contenido, porque el repositorio es público.
 import { documentoHTML } from './plantilla.js';
+import { pedirAGoogle } from './google.jsx';
 
 export const REPO = { dueno: 'jesusberumen', nombre: 'soac-sitio', rama: 'main' };
 const API = `https://api.github.com/repos/${REPO.dueno}/${REPO.nombre}`;
@@ -113,6 +114,12 @@ export async function publicar({ clave, contenido, base, forzar, nombres = {}, a
   const commit = await pedir(clave, '/git/commits', { cuerpo: { message: `Actualizar desde el panel: ${cambiadas.join(', ')}`, tree: arbol.sha, parents: [padre] } });
   await pedir(clave, `/git/refs/heads/${REPO.rama}`, { metodo: 'PATCH', cuerpo: { sha: commit.sha, force: false } });
   return final;
+}
+
+// Con cuenta de Google: el permiso se revisa y la clave de GitHub se usa en google/Codigo.gs, no aquí.
+export async function publicarConGoogle({ conexion, sesion, contenido, base, forzar, avisar = () => {} }) {
+  avisar('Publicando… con fotos puede tardar un minuto.');
+  return (await pedirAGoogle(conexion, 'publicar', { sesion, contenido, base, forzar })).contenido;
 }
 
 // Espera a que GitHub Pages muestre la versión nueva. Devuelve false si tarda más de lo normal.

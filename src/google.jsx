@@ -1,6 +1,6 @@
 // Conexión con la cuenta de Google de la SOAC (google/Codigo.gs): lee los eventos del calendario
 // y manda los formularios a la hoja de registros.
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 export const esConexion = (u) => /^https:\/\/script\.google\.com\/(a\/(macros\/)?[\w.-]+\/)?(macros\/)?s\/[\w-]+\/exec$/.test((u || '').trim());
 
@@ -65,4 +65,71 @@ export async function enviarAGoogle(conexion, formulario, datos) {
   const r = await fetch(conexion.trim(), { method: 'POST', body: JSON.stringify({ ...datos, formulario }) });
   const d = await r.json();
   if (!d.ok) throw new Error(d.error || 'envío');
+}
+
+// ---------- acceso al panel con cuenta de Google ----------
+
+export const esCliente = (id) => /^[\w-]+\.apps\.googleusercontent\.com$/.test((id || '').trim());
+// "acceso" solo se enciende después de que un administrador probó entrar, para no dejar a nadie fuera.
+export const usaAcceso = (g) => !!g?.acceso && esConexion(g.conexion) && esCliente(g.clienteId);
+
+const LLAVE_SESION = 'soac-sesion';
+export const leerSesion = () => { try { return JSON.parse(sessionStorage.getItem(LLAVE_SESION)); } catch { return null; } };
+export const guardarSesion = (s) => (s ? sessionStorage.setItem(LLAVE_SESION, JSON.stringify(s)) : sessionStorage.removeItem(LLAVE_SESION));
+
+// Pide una acción a google/Codigo.gs, que es quien revisa los permisos.
+export async function pedirAGoogle(conexion, accion, datos) {
+  let d;
+  try {
+    d = await (await fetch(conexion.trim(), { method: 'POST', body: JSON.stringify({ ...datos, accion }) })).json();
+  } catch { throw Object.assign(new Error('Google no respondió. Revisa tu internet y vuelve a intentar.'), { tipo: 'red' }); }
+  if (!d.ok) throw Object.assign(new Error(d.error || 'Google no pudo completar la acción.'), { tipo: d.tipo || 'google', reciente: d.reciente });
+  return d;
+}
+
+let carga;
+const cargarGoogle = () => (carga ||= new Promise((ok, mal) => {
+  document.head.append(Object.assign(document.createElement('script'), {
+    src: 'https://accounts.google.com/gsi/client', async: true, onload: () => ok(window.google.accounts.id),
+    onerror: () => { carga = null; mal(new Error()); },
+  }));
+}));
+
+// Botón oficial "Acceder con Google". Al terminar entrega la persona: { sesion, correo, rol, conexion }.
+export function BotonGoogle({ google, alEntrar }) {
+  const caja = useRef(null);
+  const [estado, setEstado] = useState({});
+  const entregar = useRef(alEntrar); entregar.current = alEntrar;
+  const { conexion, clienteId } = google;
+  useEffect(() => {
+    let vigente = true;
+    if (!window.isSecureContext) return;
+    cargarGoogle().then((id) => {
+      if (!vigente) return;
+      id.initialize({
+        client_id: clienteId.trim(),
+        callback: async ({ credential }) => {
+          setEstado({ texto: 'Revisando tu acceso…' });
+          try {
+            const { sesion, correo, rol } = await pedirAGoogle(conexion, 'entrar', { credencial: credential });
+            if (!vigente) return;
+            setEstado({});
+            const persona = { sesion, correo, rol, conexion }; // la sesión solo sirve en la conexión que la dio
+            guardarSesion(persona);
+            entregar.current(persona);
+          } catch (e) { if (vigente) setEstado({ error: e.message }); }
+        },
+      });
+      id.renderButton(caja.current, { theme: 'outline', size: 'large', text: 'signin_with', locale: 'es-419' });
+    }).catch(() => { if (vigente) setEstado({ error: 'No se pudo cargar el acceso de Google. Revisa tu internet o si algún bloqueador lo impide.' }); });
+    return () => { vigente = false; };
+  }, [conexion, clienteId]);
+  if (!window.isSecureContext) return <p className="nota">Para entrar con Google, abre el sitio con <strong>https://</strong> al inicio de la dirección.</p>;
+  return (
+    <div className="boton-google">
+      <div ref={caja} />
+      {estado.texto && <p className="aviso-panel" role="status">{estado.texto}</p>}
+      {estado.error && <p className="error" role="alert">{estado.error}</p>}
+    </div>
+  );
 }

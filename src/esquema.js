@@ -106,7 +106,7 @@ export const SECCIONES = [
     ],
   },
   { clave: 'contacto', nombre: 'Contacto', campos: [texto('direccion', 'Dirección'), texto('horario', 'Horario de atención')] },
-  { clave: 'google', nombre: 'Google', campos: [texto('conexion', 'Dirección de la aplicación web (termina en /exec)', { tipoInput: 'url' })] },
+  { clave: 'google', nombre: 'Google', campos: [texto('clienteId', 'Identificador de cliente (termina en .apps.googleusercontent.com)'), texto('conexion', 'Dirección de la aplicación web (termina en /exec)', { tipoInput: 'url' })] },
   {
     clave: 'sitio', nombre: 'Ajustes', campos: [
       imagen('logo', 'Logotipo', '600 × 600 px, PNG transparente', 600),

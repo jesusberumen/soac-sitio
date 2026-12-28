@@ -8,7 +8,7 @@ export function escaparJSON(obj) {
   return JSON.stringify(obj, null, 2).replace(/</g, '\\u003c');
 }
 
-const attr = (t = '') => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const attr = (t = '') => t.replace(/\s+/g, ' ').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 export function documentoHTML({ titulo, descripcion, imagen = '', css, contenido, js }) {
   return `<!DOCTYPE html>

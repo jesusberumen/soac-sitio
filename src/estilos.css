@@ -289,6 +289,14 @@ textarea { resize: vertical; }
 .guia { border-top: 1px solid var(--linea); padding-block: .9rem; font-size: .92rem; }
 .guia summary { font-weight: 700; cursor: pointer; }
 .guia p { margin-block: .8rem; }
+.guia h4 { margin: 1.2rem 0 0; }
+.guia form, .accesos form { display: grid; gap: .6rem; justify-items: start; margin-top: .8rem; }
+.accesos { font-size: .92rem; }
+.accesos .campo { width: 100%; }
+.accesos li { display: flex; align-items: center; gap: .5rem; padding-block: .5rem; border-top: 1px solid var(--linea); }
+.accesos li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.accesos select { width: auto; padding: .45rem; }
+.panel-cabeza .quien { display: block; font-size: .78rem; overflow-wrap: anywhere; }
 .guia :is(ol, ul) { padding-left: 1.2rem; margin: .8rem 0 0; display: grid; gap: .8rem; }
 .guia ol { list-style: decimal; }
 .guia ul { list-style: disc; }

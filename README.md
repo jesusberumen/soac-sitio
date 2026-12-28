@@ -5,16 +5,24 @@
 ## Cómo edita el admin (sin tocar código)
 
 1. Abre el sitio y entra a `#/admin` (hay un enlace "Admin" en el pie de página).
-2. Escribe la contraseña. La inicial es `soac2026`; cámbiala en Ajustes.
+2. Entra con tu cuenta de Google. Mientras no se active ese acceso, el panel pide la contraseña (la inicial es `soac2026`).
 3. Aparece el botón "Editar esta página". El panel abre la sección de la página en la que estás.
 4. Edita textos, agrega o borra proyectos, eventos, fotos, integrantes de la directiva y aliados. Los cambios se ven al momento y se guardan en ese navegador.
-5. Pulsa "Publicar cambios". La primera vez pide la clave de publicación. En uno o dos minutos el sitio queda actualizado para todos.
+5. Pulsa "Publicar cambios". Con cuenta de Google no pide nada más; con contraseña, la primera vez pide la clave de publicación. En uno o dos minutos el sitio queda actualizado para todos.
 
 Si otra persona publicó mientras editabas, el panel se detiene y te deja elegir entre abrir su versión (descarga antes un respaldo de la tuya) o publicar la tuya encima.
 
+## Administradores y editores
+
+Con el acceso de Google activo, un administrador da de alta o de baja a las personas en el panel, sección Google. Un editor cambia contenido y publica; no puede ver ni cambiar los accesos, la conexión ni la clave. La cuenta que instaló el código siempre es administradora.
+
+Los permisos se revisan en `google/Codigo.gs`, que corre en la cuenta de Google de la SOAC. Ahí se guardan la lista de accesos y la clave de GitHub (propiedades del script), nunca en este repositorio. La pestaña "Historial" de la hoja registra quién publicó o cambió accesos. Quien pueda editar el proyecto de Apps Script puede ver la clave: no lo compartas.
+
+Cada sesión dura hasta seis horas. La identidad se confirma con el servicio `tokeninfo` de Google, suficiente para pocos accesos al día.
+
 ## Clave de publicación
 
-La crea una sola vez el dueño de la cuenta de GitHub y se la pasa en privado a quien vaya a editar. Esa persona no necesita cuenta de GitHub.
+La crea una sola vez el dueño de la cuenta de GitHub. Con acceso de Google, un administrador la guarda en la sección Google y nadie más la necesita. Sin él, se le pasa en privado a quien vaya a editar.
 
 1. Abre el enlace "créala aquí" del panel (o GitHub > Settings > Developer settings > Fine-grained tokens).
 2. En "Repository access" elige "Only select repositories" y marca solo `soac-sitio`.
@@ -33,7 +41,7 @@ Con la cuenta de Google de la SOAC conectada, los eventos se crean en Google Cal
 
 - El código que corre en Google es `google/Codigo.gs`. El panel muestra ese mismo archivo para copiarlo.
 - Si se cambia ese archivo, hay que pegarlo de nuevo en Apps Script y entrar a Implementar > Administrar implementaciones > Editar > Nueva versión. Así se conserva la dirección.
-- La dirección que termina en /exec es pública. Solo permite leer los eventos no privados del calendario del sitio y agregar filas; no da acceso a la hoja ni a los invitados.
+- La dirección que termina en /exec es pública. Solo permite leer los eventos no privados del calendario del sitio y agregar filas; no da acceso a la hoja ni a los invitados. Publicar y cambiar accesos exige una sesión de Google autorizada.
 - Límites de una cuenta gratuita: unos 100 avisos por correo al día. Si se acaban, los registros se siguen guardando en la hoja.
 
 ## Formularios sin Google
@@ -64,14 +72,15 @@ Las páginas de Inicio, Comunidad y Galería muestran hasta cuatro publicaciones
 
 ## Límites que conviene saber
 
-- La contraseña solo esconde el panel; cualquiera puede leerla en el código. Lo que protege el sitio es la clave de publicación, que nunca se guarda en el repositorio.
+- La contraseña, mientras se use, solo esconde el panel; cualquiera puede leerla en el código. Lo que protege el sitio es la clave de publicación, que nunca se guarda en el repositorio.
 - Las fotos subidas se reducen (1920 px las de portada, 1400 px las demás) y al publicar se guardan en `fotos/`. El navegador guarda unos 5 MB de borrador, alrededor de 12 fotos: publica por tandas.
 
 ## Para quien programe
 
 - `src/contenido.json`: contenido publicado. El panel lo actualiza junto con `index.html`, así que haz `git pull` antes de cambiar algo y vuelve a compilar.
 - `src/publicar.js`: guarda los cambios del panel en GitHub. Si cambia el dueño o el nombre del repositorio, se ajusta ahí.
-- `src/google.js`: lee el calendario, lo une con los eventos del panel y envía los formularios.
+- `src/google.jsx`: lee el calendario, lo une con los eventos del panel, envía los formularios y muestra el botón de Google.
+- `google/Codigo.gs` repite `huella()` de `src/publicar.js` y el encabezado de `src/plantilla.js`: si cambias uno, cambia el otro.
 - `src/esquema.js`: qué campos ve el admin en cada sección. Un campo nuevo se agrega ahí y se usa en `src/paginas.jsx`.
 - `src/vectores.jsx`: dibujos SVG (perfil NACA 2412 calculado, avión en planta, turbofán, rosa de rumbos).
 - `src/piezas.jsx`: fotos, encabezados, visor, Instagram y formularios.

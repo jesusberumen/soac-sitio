@@ -4,8 +4,8 @@ import { Inicio, Nosotros, Proyectos, Eventos, Comunidad, Registro, Alianzas, Ga
 import { PanelAdmin, Acceso } from './admin.jsx';
 import { Logotipo } from './piezas.jsx';
 import { SECCIONES } from './esquema.js';
-import { esConexion, enviarAGoogle, unirEventos, useCalendario } from './google.js';
-import { huella, publicar, esperarEnLinea, leerClave, olvidarClave } from './publicar.js';
+import { esConexion, enviarAGoogle, guardarSesion, leerSesion, pedirAGoogle, unirEventos, usaAcceso, useCalendario } from './google.jsx';
+import { huella, publicar, publicarConGoogle, esperarEnLinea, leerClave, olvidarClave } from './publicar.js';
 
 // El contenido publicado viaja dentro del mismo index.html.
 const PUBLICADO = JSON.parse(document.getElementById('soac-contenido').textContent);
@@ -16,6 +16,8 @@ const CLAVE_SESION = 'soac-admin';
 const CLAVE_BASE = 'soac-base';
 // { huella, hora }: lo último que se publicó desde aquí y todavía no se ve en línea, si no se ha editado después.
 const CLAVE_EN_CAMINO = 'soac-en-camino';
+// Si el sitio publicado ya usa cuentas de Google, la contraseña deja de servir.
+const CON_GOOGLE = usaAcceso(PUBLICADO.google);
 const NOMBRES = { ...Object.fromEntries(SECCIONES.map((x) => [x.clave, x.nombre])), encabezados: 'Encabezados' };
 
 function borrarBorrador() { [CLAVE_BORRADOR, CLAVE_BASE, CLAVE_EN_CAMINO].forEach((k) => localStorage.removeItem(k)); }
@@ -57,7 +59,8 @@ const rutaActual = () => (location.hash.replace(/^#\/?/, '') || 'inicio').split(
 
 function App() {
   const [ruta, setRuta] = useState(rutaActual());
-  const [admin, setAdmin] = useState(() => sessionStorage.getItem(CLAVE_SESION) === '1');
+  const [admin, setAdmin] = useState(() => sessionStorage.getItem(CLAVE_SESION) === '1' && (!CON_GOOGLE || !!leerSesion()));
+  const [persona, setPersona] = useState(leerSesion); // quien entró con Google: { sesion, correo, rol, conexion }
   const [contenido, setContenidoBase] = useState(() => (admin && leerBorrador()) || PUBLICADO);
   // Con qué se compara para saber si hay cambios sin publicar.
   const [referencia, setReferencia] = useState(() => (leerEnCamino() && leerBorrador()) || PUBLICADO);
@@ -98,9 +101,13 @@ function App() {
     const avisar = (texto) => setPublicacion({ fase: 'subiendo', texto });
     let final;
     try {
-      final = await publicar({ clave: leerClave(), contenido: enviado, base: localStorage.getItem(CLAVE_BASE), forzar, nombres: NOMBRES, avisar });
+      const base = localStorage.getItem(CLAVE_BASE) || huella(PUBLICADO);
+      final = persona && (CON_GOOGLE || usaAcceso(enviado.google))
+        ? await publicarConGoogle({ conexion: persona.conexion, sesion: persona.sesion, contenido: enviado, base, forzar, avisar })
+        : await publicar({ clave: leerClave(), contenido: enviado, base, forzar, nombres: NOMBRES, avisar });
     } catch (e) {
       if (e.tipo === 'clave') olvidarClave();
+      if (e.tipo === 'sesion') { guardarSesion(null); setPersona(null); }
       setPublicacion({ fase: e.tipo === 'conflicto' ? 'conflicto' : 'error', tipo: e.tipo, reciente: e.reciente, texto: e.tipo ? e.message : 'Algo falló al publicar. Tus cambios siguen guardados en este navegador.' });
       return;
     }
@@ -150,12 +157,17 @@ function App() {
     return 'correo';
   };
 
-  const entrar = () => {
+  const entrar = (quien) => {
+    if (quien) setPersona(quien);
     sessionStorage.setItem(CLAVE_SESION, '1'); setAdmin(true);
     const b = leerBorrador(); if (b) setContenidoBase(b);
     setPanel(true); location.hash = '#/inicio';
   };
-  const salir = () => { sessionStorage.removeItem(CLAVE_SESION); setAdmin(false); setPanel(false); setContenidoBase(referencia); };
+  const salir = () => {
+    if (persona) pedirAGoogle(persona.conexion, 'salir', { sesion: persona.sesion }).catch(() => {});
+    guardarSesion(null); setPersona(null);
+    sessionStorage.removeItem(CLAVE_SESION); setAdmin(false); setPanel(false); setContenidoBase(referencia);
+  };
 
   let Pagina, seccion;
   const r = RUTAS.find((x) => x[0] === ruta);
@@ -189,7 +201,7 @@ function App() {
       )}
 
       <main id="contenido" tabIndex="-1">
-        {ruta === 'admin' && !admin ? <Acceso clave={s.claveAdmin} entrar={entrar} />
+        {ruta === 'admin' && !admin ? <Acceso clave={s.claveAdmin} google={CON_GOOGLE ? PUBLICADO.google : null} entrar={entrar} />
           : ruta === 'admin' ? <p className="ancho pagina">Ya iniciaste sesión. Usa el botón “Editar esta página”.</p>
             : <Pagina key={ruta} c={visible} enviar={enviar} admin={admin} calendario={calendario} />}
       </main>
@@ -197,7 +209,7 @@ function App() {
       <PiePagina c={contenido} rutas={RUTAS} />
 
       {admin && panel && (
-        <PanelAdmin key={seccion} contenido={contenido} calendario={calendario} setContenido={setContenido} completar={completar} publicado={referencia}
+        <PanelAdmin key={seccion} persona={persona} setPersona={setPersona} conGoogle={CON_GOOGLE} contenido={contenido} calendario={calendario} setContenido={setContenido} completar={completar} publicado={referencia}
           publicacion={publicacion} publicar={publicarCambios} usarReciente={usarReciente}
           cerrar={() => setPanel(false)} salir={salir} seccionInicial={seccion} />
       )}

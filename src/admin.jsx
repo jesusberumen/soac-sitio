@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { SECCIONES, CAMPOS_ENCABEZADO } from './esquema.js';
-import { EstadoGoogle, GuiaGoogle } from './guia-google.jsx';
+import { SeccionGoogle } from './guia-google.jsx';
+import { BotonGoogle, usaAcceso } from './google.jsx';
 import { armarSitio, leerSitio, leerClave, guardarClave, olvidarClave, ENLACE_CLAVE } from './publicar.js';
 
 // ---------- utilidades ----------
@@ -163,10 +164,13 @@ function EditorLista({ campos, nuevo, titulo, etiqueta, valor, cambiar, ordenar 
 
 // ---------- panel ----------
 
-export function PanelAdmin({ contenido, calendario, setContenido, completar, publicado, publicacion, publicar, usarReciente, cerrar, salir, seccionInicial }) {
-  const [tab, setTab] = useState(seccionInicial || 'inicio');
+export function PanelAdmin({ contenido, calendario, persona, setPersona, conGoogle, setContenido, completar, publicado, publicacion, publicar, usarReciente, cerrar, salir, seccionInicial }) {
+  const [elegida, setTab] = useState(seccionInicial || 'inicio');
   const [aviso, setAviso] = useState('');
-  const sec = SECCIONES.find((s) => s.clave === tab);
+  // Un editor no ve la conexión con Google. Aunque la cambiara, google/Codigo.gs ignora ese cambio.
+  const secciones = SECCIONES.filter((s) => s.clave !== 'google' || !conGoogle || persona?.rol !== 'editor');
+  const sec = secciones.find((s) => s.clave === elegida) || secciones[0];
+  const tab = sec.clave;
   const valor = contenido[tab];
   const cambiar = (v) => setContenido({ ...contenido, [tab]: v });
   const hayCambios = JSON.stringify(contenido) !== JSON.stringify(publicado);
@@ -181,12 +185,13 @@ export function PanelAdmin({ contenido, calendario, setContenido, completar, pub
           <span className={'estado-cambios' + (hayCambios ? ' pendiente' : '')}>
             {hayCambios ? 'Tienes cambios sin publicar' : 'Sin cambios pendientes'}
           </span>
+          {persona && <span className="quien">{persona.correo}, {persona.rol}</span>}
         </div>
         <button type="button" className="icono" onClick={cerrar} title="Cerrar panel">×</button>
       </header>
 
       <nav className="panel-tabs">
-        {SECCIONES.map((s) => (
+        {secciones.map((s) => (
           <button type="button" key={s.clave} className={s.clave === tab ? 'activo' : ''} onClick={() => setTab(s.clave)}>{s.nombre}</button>
         ))}
       </nav>
@@ -199,15 +204,16 @@ export function PanelAdmin({ contenido, calendario, setContenido, completar, pub
         )}
         {sec.esLista
           ? <EditorLista campos={sec.campos} nuevo={sec.nuevo} titulo={sec.titulo} valor={valor} cambiar={cambiar} ordenar={sec.ordenar} />
-          : sec.campos.map((c) => <Campo key={tab + c.clave} campo={c} valor={valor[c.clave]} cambiar={(v) => cambiar({ ...valor, [c.clave]: v })} />)}
-        {tab === 'google' && <><EstadoGoogle conexion={valor.conexion} calendario={calendario} /><GuiaGoogle conectado={calendario.fase === 'listo'} key={String(calendario.fase === 'listo')} /></>}
-        {tab === 'sitio' && (
+          : sec.campos.filter((c) => c.clave !== 'claveAdmin' || !conGoogle).map((c) => <Campo key={tab + c.clave} campo={c} valor={valor[c.clave]}
+            cambiar={(v) => cambiar({ ...valor, [c.clave]: v, ...(tab === 'google' && { acceso: false }) })} />)}
+        {tab === 'google' && <SeccionGoogle google={valor} cambiar={cambiar} calendario={calendario} persona={persona} setPersona={setPersona} />}
+        {tab === 'sitio' && !conGoogle && (
           <p className="nota">La contraseña solo evita que un visitante abra el panel por accidente. Cualquiera que lea el código del archivo puede verla, así que no reutilices una contraseña importante.</p>
         )}
       </div>
 
       <footer className="panel-pie">
-        <Publicar hayCambios={hayCambios} publicacion={publicacion} publicar={publicar} respaldar={respaldar} usarReciente={usarReciente} />
+        <Publicar google={contenido.google} accesoGoogle={conGoogle ? publicado.google : contenido.google} conGoogle={conGoogle} persona={persona} setPersona={setPersona} hayCambios={hayCambios} publicacion={publicacion} publicar={publicar} respaldar={respaldar} usarReciente={usarReciente} />
         <details className="panel-mas">
         <summary>Más opciones</summary>
         <div className="panel-acciones">
@@ -244,7 +250,7 @@ export function PanelAdmin({ contenido, calendario, setContenido, completar, pub
 }
 
 // Botón de publicar y todo lo que puede pasar después: pedir la clave, avance, error o conflicto.
-function Publicar({ hayCambios, publicacion, publicar, respaldar, usarReciente }) {
+function Publicar({ google, accesoGoogle, conGoogle, persona, setPersona, hayCambios, publicacion, publicar, respaldar, usarReciente }) {
   const [pidiendo, setPidiendo] = useState(false);
   const [clave, setClave] = useState('');
   const [recordar, setRecordar] = useState(false);
@@ -262,6 +268,18 @@ function Publicar({ hayCambios, publicacion, publicar, respaldar, usarReciente }
         <p><strong>{texto}</strong> Puede que otra persona haya publicado. Si publicas lo tuyo, reemplazas esa versión completa.</p>
         <button type="button" className="boton" onClick={() => { respaldar(); usarReciente(); }}>Descargar respaldo de lo mío y abrir la versión reciente</button>
         <button type="button" className="boton fantasma" onClick={() => publicar(true)}>Publicar lo mío de todos modos</button>
+      </div>
+    );
+  }
+  // Con cuentas de Google no se pide clave. Si la sesión terminó, se entra otra vez sin perder los cambios.
+  if (conGoogle || (persona && usaAcceso(google))) {
+    return (
+      <div className="publicar">
+        {texto && <p className={fase === 'error' ? 'error' : 'aviso-panel'} role="status">{texto}</p>}
+        {persona
+          ? <button type="button" className="boton" disabled={!hayCambios || ocupado || !google.acceso} onClick={() => publicar()}>{ocupado ? 'Publicando…' : 'Publicar cambios'}</button>
+          : <BotonGoogle google={accesoGoogle} alEntrar={setPersona} />}
+        {!google.acceso && <p className="nota">Cambiaste la conexión con Google. Vuelve a probar el acceso en la sección Google antes de publicar.</p>}
       </div>
     );
   }
@@ -291,12 +309,23 @@ function Publicar({ hayCambios, publicacion, publicar, respaldar, usarReciente }
   );
 }
 
-export function Acceso({ clave, entrar }) {
+export function Acceso({ clave, google, entrar }) {
   const [valor, setValor] = useState('');
   const [error, setError] = useState(false);
+  if (google) {
+    return (
+      <section className="ancho pagina acceso">
+        <form onSubmit={(e) => e.preventDefault()}>
+          <h1>Acceso de administración</h1>
+          <p>Entra con la cuenta de Google que te dieron de alta.</p>
+          <BotonGoogle google={google} alEntrar={entrar} />
+        </form>
+      </section>
+    );
+  }
   return (
-    <section className="pagina acceso">
-      <form onSubmit={(e) => { e.preventDefault(); if (valor === clave) entrar(); else setError(true); }}>
+    <section className="ancho pagina acceso">
+      <form onSubmit={(e) => { e.preventDefault(); if (valor === clave) entrar(null); else setError(true); }}>
         <h1>Acceso de administración</h1>
         <div className="campo">
           <label htmlFor="clave">Contraseña</label>

@@ -4,7 +4,12 @@
  *
  * - Los eventos del calendario "Eventos SOAC (sitio web)" se muestran en el sitio.
  * - Lo que la gente envía en los formularios se guarda en la hoja "SOAC - Registros".
+ * - Los administradores y editores entran al panel con su cuenta de Google y publican desde aquí,
+ *   sin tocar la clave de GitHub. Los permisos se revisan en este código, no en el navegador.
  */
+
+// Identificador de cliente de Google, para entrar al panel. El panel lo escribe solo al copiar el código.
+const CLIENTE_ID = '';
 
 // Ejecuta esta función una sola vez. Crea el calendario y la hoja, y te manda sus enlaces por correo.
 // Si la ejecutas de nuevo no duplica nada.
@@ -102,6 +107,10 @@ function resumir(e) {
 function doPost(peticion) {
   try {
     const datos = JSON.parse(peticion.postData.contents);
+    if (datos.accion) {
+      if (!Object.prototype.hasOwnProperty.call(ACCIONES, datos.accion)) throw falla('Acción desconocida.');
+      return responder(Object.assign({ ok: true }, ACCIONES[datos.accion](datos)));
+    }
     const formulario = Object.prototype.hasOwnProperty.call(FORMULARIOS, datos.formulario) && FORMULARIOS[datos.formulario];
     if (!formulario || !/^\S+@\S+\.\S+$/.test(datos.correo || '')) throw falla('Faltan datos.');
     delete datos.formulario;
@@ -112,7 +121,7 @@ function doPost(peticion) {
     return responder({ ok: true });
   } catch (e) {
     console.error(e);
-    return responder({ ok: false, error: e.publico || 'No se pudo guardar.' });
+    return responder(Object.assign({ ok: false, error: e.publico || 'No se pudo completar. Intenta de nuevo.' }, e.extra));
   }
 }
 
@@ -177,7 +186,211 @@ function avisar(formulario, datos) {
   } catch (e) { console.warn(e); }
 }
 
+// ---------- acceso al panel ----------
+
+const REPO = 'jesusberumen/soac-sitio';
+const RAMA = 'main';
+const ROLES = ['administrador', 'editor'];
+const HORAS_SESION = 6; // lo máximo que Google guarda en la memoria temporal
+
+const ACCIONES = {
+  entrar: entrar,
+  salir: (d) => { CacheService.getScriptCache().remove('sesion:' + d.sesion); return {}; },
+  accesos: (d) => { exigir(d, true); return resumenAccesos(); },
+  guardarAcceso: guardarAcceso,
+  guardarClave: guardarClave,
+  publicar: publicar,
+};
+
+const propiedades = () => PropertiesService.getScriptProperties();
+// La cuenta que instaló esto siempre es administradora y no se puede quitar: así nadie se queda fuera.
+const duena = () => Session.getEffectiveUser().getEmail().toLowerCase();
+const leerAccesos = () => JSON.parse(propiedades().getProperty('accesos') || '{}');
+const rolDe = (correo) => (correo === duena() ? 'administrador' : leerAccesos()[correo] || '');
+
+function entrar(d) {
+  if (!CLIENTE_ID) throw falla('Falta el identificador de cliente en Apps Script. Copia de nuevo el código desde el panel.');
+  if (typeof d.credencial !== 'string' || d.credencial.length > 5000) throw falla('Google no confirmó la cuenta.');
+  const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(d.credencial), { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw falla('Google no confirmó la cuenta. Intenta de nuevo.');
+  const t = JSON.parse(r.getContentText());
+  const emisor = t.iss === 'accounts.google.com' || t.iss === 'https://accounts.google.com';
+  if (t.aud !== CLIENTE_ID || !emisor || !(Number(t.exp) * 1000 > Date.now()) || String(t.email_verified) !== 'true') throw falla('Google no confirmó la cuenta. Intenta de nuevo.');
+  const correo = String(t.email).toLowerCase();
+  // Google solo garantiza al dueño del correo en Gmail y en Google Workspace (hd).
+  if (!/@(gmail|googlemail)\.com$/.test(correo) && !t.hd) throw falla('Entra con una cuenta de Gmail o de Google Workspace.', 'permiso');
+  const rol = rolDe(correo);
+  if (!rol) throw falla('La cuenta ' + correo + ' no tiene acceso. Pide a un administrador que la agregue.', 'permiso');
+  const sesion = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  CacheService.getScriptCache().put('sesion:' + sesion, correo, HORAS_SESION * 3600);
+  return { sesion: sesion, correo: correo, rol: rol };
+}
+
+// El rol se consulta en cada acción: quitar a alguien surte efecto de inmediato, aunque tenga el panel abierto.
+function exigir(d, soloAdministrador) {
+  const correo = /^[0-9a-f]{64}$/.test(d.sesion || '') && CacheService.getScriptCache().get('sesion:' + d.sesion);
+  if (!correo) throw falla('Tu sesión terminó. Entra otra vez para continuar.', 'sesion');
+  const rol = rolDe(correo);
+  if (!rol) throw falla('Tu cuenta ya no tiene acceso al panel.', 'permiso');
+  if (soloAdministrador && rol !== 'administrador') throw falla('Solo un administrador puede hacer esto.', 'permiso');
+  return { correo: correo, rol: rol };
+}
+
+function resumenAccesos() {
+  const a = leerAccesos(), p = propiedades();
+  return {
+    accesos: [{ correo: duena(), rol: 'administrador', fijo: true }].concat(Object.keys(a).filter((c) => c !== duena()).sort().map((c) => ({ correo: c, rol: a[c] }))),
+    clave: !!p.getProperty('github'), vence: p.getProperty('githubVence') || '',
+  };
+}
+
+// Con rol vacío, quita el acceso.
+function guardarAcceso(d) {
+  const quien = exigir(d, true);
+  const correo = String(d.correo || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) || correo.length > 200) throw falla('Revisa el correo.');
+  if (d.rol && ROLES.indexOf(d.rol) < 0) throw falla('Ese tipo de acceso no existe.');
+  if (correo === duena()) throw falla('La cuenta principal siempre es administradora.');
+  const candado = LockService.getScriptLock();
+  candado.waitLock(20000);
+  try {
+    const a = leerAccesos();
+    if (d.rol) a[correo] = d.rol; else delete a[correo];
+    if (JSON.stringify(a).length > 8500) throw falla('La lista de accesos está llena.');
+    propiedades().setProperty('accesos', JSON.stringify(a));
+  } finally { candado.releaseLock(); }
+  anotar(quien, d.rol ? 'Dio acceso de ' + d.rol + ' a ' + correo : 'Quitó el acceso a ' + correo);
+  return resumenAccesos();
+}
+
+// La clave de GitHub se queda guardada en Google. Ninguna respuesta la devuelve.
+function guardarClave(d) {
+  const quien = exigir(d, true);
+  const clave = String(d.clave || '').trim();
+  if (!/^[\w-]{20,300}$/.test(clave)) throw falla('Eso no parece una clave de GitHub.', 'clave');
+  const r = github('/git/blobs', { cuerpo: { content: 'prueba', encoding: 'utf-8' }, clave: clave, respuesta: true }); // confirma que puede escribir
+  const h = r.getHeaders(), nombre = Object.keys(h).find((k) => k.toLowerCase() === 'github-authentication-token-expiration');
+  propiedades().setProperties({ github: clave, githubVence: nombre ? String(h[nombre]).slice(0, 10) : '' });
+  anotar(quien, 'Cambió la clave de publicación');
+  return resumenAccesos();
+}
+
+function anotar(quien, que) {
+  try {
+    const libro = SpreadsheetApp.openById(propiedades().getProperty('hoja'));
+    let hoja = libro.getSheetByName('Historial');
+    if (!hoja) { hoja = libro.insertSheet('Historial'); hoja.appendRow(['Fecha', 'Persona', 'Qué hizo']); hoja.setFrozenRows(1); }
+    hoja.appendRow([new Date(), "'" + quien.correo, "'" + que]);
+  } catch (e) { console.warn(e); }
+}
+
+// ---------- publicar en GitHub ----------
+
+function github(ruta, o) {
+  const op = o || {};
+  const clave = op.clave || propiedades().getProperty('github');
+  if (!clave) throw falla('Falta la clave de GitHub. Un administrador debe guardarla en la sección Google del panel.', 'falta-clave');
+  const r = UrlFetchApp.fetch('https://api.github.com/repos/' + REPO + ruta, {
+    method: op.metodo || (op.cuerpo ? 'post' : 'get'), muteHttpExceptions: true, contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + clave, Accept: op.crudo ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' },
+    payload: op.cuerpo ? JSON.stringify(op.cuerpo) : undefined,
+  });
+  const c = r.getResponseCode();
+  if (c === 401 || c === 403 || c === 404) throw falla('GitHub no aceptó la clave de publicación: venció o le falta permiso. Un administrador debe guardar otra en la sección Google.', 'falta-clave');
+  if (c === 409 || c === 422) throw falla('El sitio cambió mientras se publicaba. Pulsa Publicar otra vez.', 'choque');
+  if (c === 429) throw falla('GitHub pide esperar un momento. Intenta de nuevo en unos minutos.', 'limite');
+  if (c >= 300) throw falla('GitHub no respondió bien (error ' + c + '). Intenta de nuevo en unos minutos.', 'github');
+  if (op.respuesta) return r;
+  return op.crudo ? r.getContentText('UTF-8') : JSON.parse(r.getContentText('UTF-8'));
+}
+
+// Mismo cálculo que huella() en src/publicar.js.
+function huella(contenido) {
+  const t = JSON.stringify(contenido);
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < t.length; i++) {
+    const c = t.charCodeAt(i);
+    a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677);
+  }
+  return (a >>> 0).toString(36) + (b >>> 0).toString(36) + t.length.toString(36);
+}
+
+const ABRE = '<script id="soac-contenido" type="application/json">';
+
+function publicar(d) {
+  const quien = exigir(d);
+  const padre = github('/git/ref/heads/' + RAMA).object.sha;
+  const html = github('/contents/index.html?ref=' + padre, { crudo: true });
+  const desde = html.indexOf(ABRE) + ABRE.length, hasta = html.indexOf('</script>', desde);
+  const actual = JSON.parse(html.slice(desde, hasta));
+  if (!d.forzar && huella(actual) !== d.base) throw falla('El sitio publicado cambió desde que empezaste a editar.', 'conflicto', { reciente: actual });
+
+  const contenido = d.contenido;
+  if (!contenido || typeof contenido !== 'object' || Object.keys(actual).some((k) => !contenido[k] || Array.isArray(contenido[k]) !== Array.isArray(actual[k]))) throw falla('El contenido está incompleto. Recarga la página e intenta de nuevo.');
+  // La conexión con Google decide quién entra: un editor no puede cambiarla, ni meter código en un enlace.
+  if (quien.rol !== 'administrador') contenido.google = actual.google;
+  const nuevas = [];
+  JSON.stringify(contenido, (k, v) => {
+    if (typeof v !== 'string') return v;
+    if (/^(javascript|vbscript):/i.test(v.slice(0, 200).replace(/[\u0000-\u0020]/g, ''))) throw falla('Hay un enlace que no es válido: ' + v.slice(0, 40));
+    if (FOTO.test(v) && nuevas.indexOf(v) < 0) nuevas.push(v);
+    return v;
+  });
+  const rutas = new Map(), archivos = {};
+  nuevas.forEach((dato) => {
+    const partes = dato.match(FOTO);
+    const sha = github('/git/blobs', { cuerpo: { content: partes[2], encoding: 'base64' } }).sha;
+    const path = 'fotos/' + sha.slice(0, 16) + '.' + (partes[1] === 'jpeg' ? 'jpg' : partes[1]);
+    rutas.set(dato, path);
+    archivos[path] = { path: path, mode: '100644', type: 'blob', sha: sha };
+  });
+  const final = JSON.parse(JSON.stringify(contenido, (k, v) => (rutas.has(v) ? rutas.get(v) : v)));
+  const cambiadas = Object.keys(final).filter((k) => JSON.stringify(final[k]) !== JSON.stringify(actual[k]));
+  if (!cambiadas.length) return { contenido: final };
+
+  const arbol = github('/git/trees', { cuerpo: { base_tree: github('/git/commits/' + padre).tree.sha, tree: Object.keys(archivos).map((k) => archivos[k]).concat([
+    { path: 'src/contenido.json', mode: '100644', type: 'blob', content: JSON.stringify(final, null, 2) + '\n' },
+    { path: 'index.html', mode: '100644', type: 'blob', content: armarHTML(html.slice(0, desde), final, html.slice(hasta)) },
+  ]) } });
+  const commit = github('/git/commits', { cuerpo: { message: 'Actualizar desde el panel: ' + cambiadas.join(', '), tree: arbol.sha, parents: [padre] } });
+  github('/git/refs/heads/' + RAMA, { metodo: 'patch', cuerpo: { sha: commit.sha, force: false } });
+  anotar(quien, 'Publicó cambios en: ' + cambiadas.join(', '));
+  return { contenido: final };
+}
+
+const FOTO = /^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+\/=]+)$/;
+
+// Cambia el contenido y los datos del encabezado; el código del sitio queda como está en GitHub.
+// El resultado debe ser igual al de src/plantilla.js.
+function armarHTML(antes, c, despues) {
+  const attr = (t) => String(t || '').replace(/\s+/g, ' ').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const corte = antes.indexOf('<style id="soac-css">');
+  const titulo = attr(c.sitio.nombre + ' · ' + c.sitio.nombreLargo), descripcion = attr(c.sitio.descripcionCorta);
+  const foto = c.inicio.foto || '';
+  const social = /^https:\/\/images\.unsplash\.com\//.test(foto) ? foto.split('?')[0] + '?w=1200&q=75&fm=jpg&fit=max' : foto;
+  const lineas = {
+    '<title>': '<title>' + titulo + '</title>',
+    '<meta name="description"': '<meta name="description" content="' + descripcion + '">',
+    '<meta property="og:title"': '<meta property="og:title" content="' + titulo + '">',
+    '<meta property="og:description"': '<meta property="og:description" content="' + descripcion + '">\n'
+      + (foto.indexOf('http') === 0 ? '<meta property="og:image" content="' + attr(social) + '">\n<meta name="twitter:card" content="summary_large_image">' : ''),
+    '<meta name="theme-color"': '<meta name="theme-color" content="' + attr(c.sitio.colores.marino) + '">\n'
+      + (c.sitio.logo ? '<link rel="icon" href="' + attr(c.sitio.logo) + '">' : ''),
+  };
+  // Los campos de una sola línea no llevan saltos; por eso se puede trabajar línea por línea.
+  const cabeza = antes.slice(0, corte).split('\n')
+    .filter((l) => l && !/^<meta property="og:image"|^<meta name="twitter:card"|^<link rel="icon"/.test(l))
+    .map((l) => { const k = Object.keys(lineas).find((x) => l.indexOf(x) === 0); return k ? lineas[k] : l; }).join('\n') + '\n';
+  return cabeza + antes.slice(corte) + '\n' + JSON.stringify(c, null, 2).replace(/</g, '\\u003c') + '\n' + despues;
+}
+
 // ---------- utilidades ----------
 
-function falla(mensaje) { const e = new Error(mensaje); e.publico = mensaje; return e; }
+// "tipo" le dice al panel qué hacer: pedir que entre de nuevo, avisar de un conflicto, etc.
+function falla(mensaje, tipo, extra) {
+  const e = new Error(mensaje);
+  e.publico = mensaje;
+  e.extra = Object.assign({ tipo: tipo || 'google' }, extra);
+  return e;
+}
 function responder(datos) { return ContentService.createTextOutput(JSON.stringify(datos)).setMimeType(ContentService.MimeType.JSON); }

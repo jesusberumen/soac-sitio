@@ -1,6 +1,8 @@
 {
   "google": {
-    "conexion": ""
+    "conexion": "",
+    "clienteId": "",
+    "acceso": false
   },
   "sitio": {
     "nombre": "SOAC",
