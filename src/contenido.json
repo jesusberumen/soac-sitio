@@ -1,4 +1,7 @@
 {
+  "google": {
+    "conexion": ""
+  },
   "sitio": {
     "nombre": "SOAC",
     "nombreLargo": "Sociedad Aeronáutica",

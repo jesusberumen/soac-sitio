@@ -27,7 +27,16 @@ Cada publicación es un commit: para volver atrás, revierte ese commit en GitHu
 
 En "Más opciones", "Respaldo (.json)" guarda una copia del contenido; "Cargar respaldo" la restaura en cualquier computadora.
 
-## Formularios (registro, alianzas, contacto)
+## Conexión con Google (eventos y registros)
+
+Con la cuenta de Google de la SOAC conectada, los eventos se crean en Google Calendar y los formularios llegan a una hoja de cálculo. Los pasos para conectar y el uso diario están en el panel, sección Google. Sin conexión, el sitio funciona con los eventos del panel y el correo.
+
+- El código que corre en Google es `google/Codigo.gs`. El panel muestra ese mismo archivo para copiarlo.
+- Si se cambia ese archivo, hay que pegarlo de nuevo en Apps Script y entrar a Implementar > Administrar implementaciones > Editar > Nueva versión. Así se conserva la dirección.
+- La dirección que termina en /exec es pública. Solo permite leer los eventos no privados del calendario del sitio y agregar filas; no da acceso a la hoja ni a los invitados.
+- Límites de una cuenta gratuita: unos 100 avisos por correo al día. Si se acaban, los registros se siguen guardando en la hoja.
+
+## Formularios sin Google
 
 Sin configuración, cada formulario abre el correo del visitante con el mensaje ya escrito, dirigido al correo de Ajustes. Para recibirlos sin que el visitante use su correo, crea un formulario gratis en formspree.io y pega su dirección en Ajustes > "Dirección de Formspree".
 
@@ -62,6 +71,7 @@ Las páginas de Inicio, Comunidad y Galería muestran hasta cuatro publicaciones
 
 - `src/contenido.json`: contenido publicado. El panel lo actualiza junto con `index.html`, así que haz `git pull` antes de cambiar algo y vuelve a compilar.
 - `src/publicar.js`: guarda los cambios del panel en GitHub. Si cambia el dueño o el nombre del repositorio, se ajusta ahí.
+- `src/google.js`: lee el calendario, lo une con los eventos del panel y envía los formularios.
 - `src/esquema.js`: qué campos ve el admin en cada sección. Un campo nuevo se agrega ahí y se usa en `src/paginas.jsx`.
 - `src/vectores.jsx`: dibujos SVG (perfil NACA 2412 calculado, avión en planta, turbofán, rosa de rumbos).
 - `src/piezas.jsx`: fotos, encabezados, visor, Instagram y formularios.

@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { SECCIONES, CAMPOS_ENCABEZADO } from './esquema.js';
+import { EstadoGoogle, GuiaGoogle } from './guia-google.jsx';
 import { armarSitio, leerSitio, leerClave, guardarClave, olvidarClave, ENLACE_CLAVE } from './publicar.js';
 
 // ---------- utilidades ----------
@@ -162,7 +163,7 @@ function EditorLista({ campos, nuevo, titulo, etiqueta, valor, cambiar, ordenar 
 
 // ---------- panel ----------
 
-export function PanelAdmin({ contenido, setContenido, completar, publicado, publicacion, publicar, usarReciente, cerrar, salir, seccionInicial }) {
+export function PanelAdmin({ contenido, calendario, setContenido, completar, publicado, publicacion, publicar, usarReciente, cerrar, salir, seccionInicial }) {
   const [tab, setTab] = useState(seccionInicial || 'inicio');
   const [aviso, setAviso] = useState('');
   const sec = SECCIONES.find((s) => s.clave === tab);
@@ -191,6 +192,7 @@ export function PanelAdmin({ contenido, setContenido, completar, publicado, publ
       </nav>
 
       <div className="panel-cuerpo">
+        {tab === 'eventos' && calendario.fase === 'listo' && <p className="nota">Los eventos nuevos se agregan en Google Calendar. Aquí solo agrega los que lleven fotos, con el mismo nombre y fecha.</p>}
         {contenido.encabezados[tab] && (
           <Campo key={'enc' + tab} campo={{ tipo: 'grupo', etiqueta: 'Encabezado de la página', campos: CAMPOS_ENCABEZADO }} valor={contenido.encabezados[tab]}
             cambiar={(v) => setContenido({ ...contenido, encabezados: { ...contenido.encabezados, [tab]: v } })} />
@@ -198,6 +200,7 @@ export function PanelAdmin({ contenido, setContenido, completar, publicado, publ
         {sec.esLista
           ? <EditorLista campos={sec.campos} nuevo={sec.nuevo} titulo={sec.titulo} valor={valor} cambiar={cambiar} ordenar={sec.ordenar} />
           : sec.campos.map((c) => <Campo key={tab + c.clave} campo={c} valor={valor[c.clave]} cambiar={(v) => cambiar({ ...valor, [c.clave]: v })} />)}
+        {tab === 'google' && <><EstadoGoogle conexion={valor.conexion} calendario={calendario} /><GuiaGoogle conectado={calendario.fase === 'listo'} key={String(calendario.fase === 'listo')} /></>}
         {tab === 'sitio' && (
           <p className="nota">La contraseña solo evita que un visitante abra el panel por accidente. Cualquiera que lea el código del archivo puede verla, así que no reutilices una contraseña importante.</p>
         )}

@@ -10,6 +10,7 @@ const r = await build({
   format: 'iife',
   write: false,
   jsx: 'automatic',
+  loader: { '.gs': 'text' }, // el panel muestra este código para copiarlo a Apps Script
   define: { 'process.env.NODE_ENV': '"production"' },
   legalComments: 'none',
 });

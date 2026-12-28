@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Inicio, Nosotros, Proyectos, Eventos, Comunidad, Registro, Alianzas, Galeria, Merchandising, Contacto, PiePagina } from './paginas.jsx';
 import { PanelAdmin, Acceso } from './admin.jsx';
 import { Logotipo } from './piezas.jsx';
 import { SECCIONES } from './esquema.js';
+import { esConexion, enviarAGoogle, unirEventos, useCalendario } from './google.js';
 import { huella, publicar, esperarEnLinea, leerClave, olvidarClave } from './publicar.js';
 
 // El contenido publicado viaja dentro del mismo index.html.
@@ -65,6 +66,9 @@ function App() {
   const vigente = useRef(contenido); vigente.current = contenido;
   const [panel, setPanel] = useState(false);
   const [menu, setMenu] = useState(false);
+  const calendario = useCalendario(contenido.google.conexion);
+  // Lo que ven las páginas: el contenido del panel más los eventos de Google Calendar.
+  const visible = useMemo(() => ({ ...contenido, eventos: unirEventos(contenido.eventos, calendario.eventos) }), [contenido, calendario]);
 
   useEffect(() => {
     const f = () => { setRuta(rutaActual()); setMenu(false); window.scrollTo(0, 0); };
@@ -126,9 +130,13 @@ function App() {
     setPublicacion({ fase: 'nada' });
   };
 
-  // Envía un formulario: a Formspree (u otro servicio) si hay dirección configurada; si no, abre el correo del visitante.
-  const enviar = async (asunto, datos) => {
+  // Envía un formulario: a la hoja de Google si está conectada, o a Formspree (u otro servicio); si no, abre el correo del visitante.
+  const enviar = async (asunto, datos, formulario = 'mensajes') => {
     const s = contenido.sitio;
+    if (esConexion(contenido.google.conexion)) {
+      await enviarAGoogle(contenido.google.conexion, formulario, formulario === 'mensajes' ? { asunto, ...datos } : datos);
+      return 'enviado';
+    }
     if (s.formularioEndpoint) {
       const r = await fetch(s.formularioEndpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -183,13 +191,13 @@ function App() {
       <main id="contenido" tabIndex="-1">
         {ruta === 'admin' && !admin ? <Acceso clave={s.claveAdmin} entrar={entrar} />
           : ruta === 'admin' ? <p className="ancho pagina">Ya iniciaste sesión. Usa el botón “Editar esta página”.</p>
-            : <Pagina key={ruta} c={contenido} enviar={enviar} admin={admin} />}
+            : <Pagina key={ruta} c={visible} enviar={enviar} admin={admin} calendario={calendario} />}
       </main>
 
       <PiePagina c={contenido} rutas={RUTAS} />
 
       {admin && panel && (
-        <PanelAdmin key={seccion} contenido={contenido} setContenido={setContenido} completar={completar} publicado={referencia}
+        <PanelAdmin key={seccion} contenido={contenido} calendario={calendario} setContenido={setContenido} completar={completar} publicado={referencia}
           publicacion={publicacion} publicar={publicarCambios} usarReciente={usarReciente}
           cerrar={() => setPanel(false)} salir={salir} seccionInicial={seccion} />
       )}

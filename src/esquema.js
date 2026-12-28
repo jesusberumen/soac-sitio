@@ -106,6 +106,7 @@ export const SECCIONES = [
     ],
   },
   { clave: 'contacto', nombre: 'Contacto', campos: [texto('direccion', 'Dirección'), texto('horario', 'Horario de atención')] },
+  { clave: 'google', nombre: 'Google', campos: [texto('conexion', 'Dirección de la aplicación web (termina en /exec)', { tipoInput: 'url' })] },
   {
     clave: 'sitio', nombre: 'Ajustes', campos: [
       imagen('logo', 'Logotipo', '600 × 600 px, PNG transparente', 600),
@@ -114,7 +115,7 @@ export const SECCIONES = [
       parrafo('descripcionCorta', 'Descripción para buscadores y pie de página'),
       texto('creditoFotos', 'Créditos de fotografía (pie de página)'),
       texto('correo', 'Correo que recibe los formularios', { tipoInput: 'email' }), texto('telefono', 'Teléfono'),
-      texto('formularioEndpoint', 'Dirección de Formspree u otro servicio (opcional). Si está vacío, los formularios abren el correo del visitante.', { tipoInput: 'url' }),
+      texto('formularioEndpoint', 'Dirección de Formspree u otro servicio (opcional). No se usa si ya conectaste Google. Si ambos están vacíos, los formularios abren el correo del visitante.', { tipoInput: 'url' }),
       lista('redes', 'Redes sociales', [texto('red', 'Red'), texto('url', 'Enlace', { tipoInput: 'url' })], { red: '', url: '' }, { titulo: (r) => r.red }),
       texto('claveAdmin', 'Contraseña del panel'),
     ],

@@ -21,7 +21,13 @@ const fechaEvento = (e) => {
 const separar = (eventos) => {
   const hoy = hoyISO();
   const orden = [...eventos].filter((e) => e.fecha).sort((a, b) => a.fecha.localeCompare(b.fecha));
-  return { proximos: orden.filter((e) => ultimoDia(e) >= hoy), realizados: orden.filter((e) => ultimoDia(e) < hoy).reverse() };
+  // De un evento que se repite solo se anuncia la próxima fecha, y no cuenta como evento realizado salvo que tenga fotos.
+  const vistos = new Set();
+  const primera = (e) => !e.repite || (!vistos.has(e.titulo) && vistos.add(e.titulo));
+  return {
+    proximos: orden.filter((e) => ultimoDia(e) >= hoy && primera(e)),
+    realizados: orden.filter((e) => ultimoDia(e) < hoy && (!e.repite || e.imagen || e.fotos?.length)).reverse(),
+  };
 };
 
 // ---------- Inicio ----------
@@ -208,7 +214,7 @@ function descargarICS(e, sitio) {
   const fin = iso(new Date(a, m - 1, d + 1)).replace(/-/g, ''); // en eventos de día completo el fin no se incluye
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SOAC//Eventos//ES', 'BEGIN:VEVENT',
     `UID:${f}-${Math.random().toString(36).slice(2)}@soac`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
-    ...(e.hora ? [`DTSTART:${f}T${h}`] : [`DTSTART;VALUE=DATE:${f}`, `DTEND;VALUE=DATE:${fin}`]),
+    ...(e.hora ? [`DTSTART:${f}T${h}`, ...(e.horaFin > e.hora && !e.fechaFin ? [`DTEND:${f}T${e.horaFin.replace(':', '')}00`] : [])] : [`DTSTART;VALUE=DATE:${f}`, `DTEND;VALUE=DATE:${fin}`]),
     `SUMMARY:${esc(e.titulo)}`, `LOCATION:${esc(e.lugar)}`, `DESCRIPTION:${esc(e.descripcion)} (${sitio.nombre})`,
     'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
@@ -242,10 +248,14 @@ function EventoRealizado({ e, admin }) {
   );
 }
 
-export function Eventos({ c, admin }) {
+const horario = (e) => e.hora && (e.horaFin > e.hora && !e.fechaFin ? `${e.hora} a ${e.horaFin} h` : `${e.hora} h`);
+
+export function Eventos({ c, admin, enviar, calendario }) {
   const { proximos, realizados } = separar(c.eventos);
   const base = (proximos[0]?.fecha || hoyISO()).split('-').map(Number);
-  const [mes, setMes] = useState({ a: base[0], m: base[1] - 1 });
+  const [elegido, setMes] = useState(null);
+  const mes = elegido || { a: base[0], m: base[1] - 1 }; // el mes del próximo evento, hasta que el visitante lo cambie
+  const [registro, setRegistro] = useState(null);
   const [dia, setDia] = useState(null);
   const hoy = hoyISO();
 
@@ -269,6 +279,7 @@ export function Eventos({ c, admin }) {
   for (let d = 1; d <= total; d++) celdas.push(iso(new Date(mes.a, mes.m, d)));
   const mover = (n) => { const f = new Date(mes.a, mes.m + n, 1); setMes({ a: f.getFullYear(), m: f.getMonth() }); setDia(null); };
   const lista = dia ? porDia[dia] || [] : proximos;
+  const vacio = { cargando: 'Cargando el calendario…', error: 'No pudimos cargar el calendario. Vuelve a intentarlo en unos minutos.' }[calendario.fase] || 'No hay fechas programadas por ahora.';
 
   return (
     <>
@@ -287,21 +298,32 @@ export function Eventos({ c, admin }) {
             <h2>Calendario aeronáutico</h2>
             <h3>{dia ? fechaLarga(dia) : 'Próximos eventos'}</h3>
             {dia && <button type="button" className="boton-texto" onClick={() => setDia(null)}>Ver los próximos</button>}
-            {lista.length === 0 ? <p>No hay fechas programadas por ahora.</p> : (
+            {lista.length === 0 ? <p role="status">{vacio}</p> : (
               <ul className="lista-eventos">
-                {lista.map((e, i) => (
-                  <li key={i}>
-                    <p className="meta">{[fechaEvento(e), e.hora && `${e.hora} h`, e.lugar].filter(Boolean).join(', ')}</p>
+                {lista.map((e) => { const clave = `${e.fecha} ${e.hora} ${e.titulo}`; return (
+                  <li key={clave}>
+                    <p className="meta">{[fechaEvento(e), horario(e), e.lugar].filter(Boolean).join(', ')}</p>
                     <h4>{e.titulo}</h4>
-                    <p>{e.descripcion}</p>
+                    {parrafos(e.descripcion)}
                     {ultimoDia(e) >= hoy && (
                       <div className="evento-acciones">
                         {e.enlace && <a href={e.enlace} target="_blank" rel="noopener">Registrarme</a>}
+                        {e.registro && registro !== clave && <button type="button" className="boton chico" onClick={() => setRegistro(clave)}>Registrarme</button>}
                         <button type="button" className="boton-texto" onClick={() => descargarICS(e, c.sitio)}>Añadir a mi calendario</button>
                       </div>
                     )}
+                    {e.registro && registro === clave && ultimoDia(e) >= hoy && (
+                      <div className="evento-registro">
+                        <Formulario enviar={enviar} asunto={`Registro a ${e.titulo}`} formulario="eventos" extra={{ evento: e.titulo, fecha_evento: e.fecha }}
+                          boton="Enviar registro" exito="Gracias. Recibimos tu registro para este evento." campos={[
+                            { n: 'nombre', l: 'Nombre completo', req: true },
+                            { n: 'correo', l: 'Correo', t: 'email', req: true },
+                            { n: 'telefono', l: 'Teléfono o WhatsApp', t: 'tel' },
+                          ]} />
+                      </div>
+                    )}
                   </li>
-                ))}
+                ); })}
               </ul>
             )}
           </div>
@@ -368,7 +390,7 @@ export function Registro({ c, enviar }) {
       <Encabezado e={{ titulo: 'Únete a la SOAC', texto: 'Completa tus datos y te contactamos para integrarte al área correspondiente.' }} />
       <section className="banda">
         <div className="ancho estrecho">
-          <Formulario enviar={enviar} asunto="Registro de nuevo integrante" boton="Enviar registro" campos={[
+          <Formulario enviar={enviar} asunto="Registro de nuevo integrante" formulario="miembros" boton="Enviar registro" campos={[
             { n: 'nombre', l: 'Nombre completo', req: true },
             { n: 'correo', l: 'Correo', t: 'email', req: true },
             { n: 'telefono', l: 'Teléfono o WhatsApp', t: 'tel' },
@@ -402,7 +424,7 @@ export function Alianzas({ c, enviar }) {
           <div className="caja-form">
             <h2>Portal de alianzas</h2>
             <p>Cuéntanos qué tienes en mente y te respondemos por correo.</p>
-            <Formulario enviar={enviar} asunto="Propuesta de alianza" boton="Enviar propuesta" campos={[
+            <Formulario enviar={enviar} asunto="Propuesta de alianza" formulario="alianzas" boton="Enviar propuesta" campos={[
               { n: 'organizacion', l: 'Organización', req: true },
               { n: 'contacto', l: 'Nombre de contacto', req: true },
               { n: 'correo', l: 'Correo', t: 'email', req: true },

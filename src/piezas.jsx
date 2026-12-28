@@ -121,16 +121,16 @@ export function Instagram({ c }) {
 
 // ---------- Formulario genérico ----------
 
-export function Formulario({ campos, asunto, enviar, boton = 'Enviar' }) {
+export function Formulario({ campos, asunto, formulario, extra, enviar, boton = 'Enviar', exito = 'Gracias. Recibimos tu mensaje y te escribiremos pronto.' }) {
   const [estado, setEstado] = useState('listo');
-  if (estado === 'enviado') return <p className="exito" role="status">Gracias. Recibimos tu mensaje y te escribiremos pronto.</p>;
+  if (estado === 'enviado') return <p className="exito" role="status">{exito}</p>;
   if (estado === 'correo') return <p className="exito" role="status">Se abrió tu aplicación de correo con el mensaje listo. Solo falta que lo envíes.</p>;
   return (
     <form className="formulario" onSubmit={async (e) => {
       e.preventDefault();
-      const datos = Object.fromEntries(new FormData(e.target));
+      const datos = { ...extra, ...Object.fromEntries(new FormData(e.target)) };
       setEstado('enviando');
-      try { setEstado(await enviar(asunto, datos)); } catch { setEstado('error'); }
+      try { setEstado(await enviar(asunto, datos, formulario)); } catch { setEstado('error'); }
     }}>
       {campos.map((f) => (
         <div className="campo" key={f.n}>

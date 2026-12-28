@@ -182,6 +182,8 @@ main { min-height: 60vh; outline: 0; }
 .lista-eventos h4 { margin-bottom: .3rem; }
 .evento-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; }
 .evento-acciones a { font-weight: 600; }
+.lista-eventos p, .realizado p { white-space: pre-line; overflow-wrap: anywhere; }
+.evento-registro { margin-top: 1.25rem; padding: 1.25rem; background: #fff; border-radius: 2px; }
 
 /* ---------- comunidad ---------- */
 .requisitos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 2.5rem 5rem; }
@@ -284,6 +286,13 @@ textarea { resize: vertical; }
 .panel-mas summary { cursor: pointer; font-size: .85rem; }
 .panel-mas .panel-acciones { margin-top: .7rem; }
 .nota { font-size: .82rem; color: var(--tinta-2); margin-bottom: .8rem; }
+.guia { border-top: 1px solid var(--linea); padding-block: .9rem; font-size: .92rem; }
+.guia summary { font-weight: 700; cursor: pointer; }
+.guia p { margin-block: .8rem; }
+.guia :is(ol, ul) { padding-left: 1.2rem; margin: .8rem 0 0; display: grid; gap: .8rem; }
+.guia ol { list-style: decimal; }
+.guia ul { list-style: disc; }
+.guia textarea { font: .75rem/1.4 monospace; margin-block: .5rem; }
 .aviso-panel { font-size: .85rem; margin: .8rem 0 0; color: var(--exito); }
 .lista { border: 1px solid var(--linea); padding: .75rem; }
 .lista > .boton { justify-self: start; margin-top: .25rem; }
