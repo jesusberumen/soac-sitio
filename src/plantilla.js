@@ -1,10 +1,10 @@
 // Plantilla del documento final. La usan build.mjs (al compilar)
-// y el panel de admin (al descargar el sitio actualizado).
+// y el panel de admin (al publicar o descargar el sitio).
 import { medida } from './fotos.js';
 
 const CIERRE = '</' + 'script>';
 
-export function escaparJSON(obj) {
+function escaparJSON(obj) {
   return JSON.stringify(obj, null, 2).replace(/</g, '\\u003c');
 }
 
@@ -34,7 +34,7 @@ ${css}
 </head>
 <body>
 <div id="root"></div>
-<script id="soac-contenido" type="application/json">
+<script id="soac-datos" type="application/json">
 ${escaparJSON(contenido)}
 ${CIERRE}
 <script id="soac-app">

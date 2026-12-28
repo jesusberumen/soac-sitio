@@ -1,130 +1,104 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { Inicio, Nosotros, Proyectos, Eventos, Comunidad, Registro, Alianzas, Galeria, Merchandising, Contacto, PiePagina } from './paginas.jsx';
-import { PanelAdmin, Acceso } from './admin.jsx';
 import { Logotipo } from './piezas.jsx';
 import { SECCIONES } from './esquema.js';
-import { huella, publicar, esperarEnLinea, leerClave, olvidarClave } from './publicar.js';
+import { cargarFotos, limpiarFotos } from './almacen.js';
+import { publicar, esperarEnLinea, leerClave, olvidarClave } from './publicar.js';
+import { Sitio, enviarA, vieneDe } from './editor/contexto.js';
+import { revisarBorrador, useBorrador } from './editor/borrador.js';
+import { crearAcciones } from './editor/acciones.js';
+import { Acceso } from './editor/acceso.jsx';
+import { Editor } from './editor/editor.jsx';
+import { Icono } from './editor/iconos.jsx';
 
-// El contenido publicado viaja dentro del mismo index.html.
-const PUBLICADO = JSON.parse(document.getElementById('soac-contenido').textContent);
-// Cambia este nombre cuando cambie la estructura del contenido, para no mezclar borradores viejos.
-const CLAVE_BORRADOR = 'soac-borrador-3';
-const CLAVE_SESION = 'soac-admin';
-// Versión publicada sobre la que se hizo el borrador; evita encimar cambios de otra persona.
-const CLAVE_BASE = 'soac-base';
-// { huella, hora }: lo último que se publicó desde aquí y todavía no se ve en línea, si no se ha editado después.
-const CLAVE_EN_CAMINO = 'soac-en-camino';
-const NOMBRES = { ...Object.fromEntries(SECCIONES.map((x) => [x.clave, x.nombre])), encabezados: 'Encabezados' };
-
-function borrarBorrador() { [CLAVE_BORRADOR, CLAVE_BASE, CLAVE_EN_CAMINO].forEach((k) => localStorage.removeItem(k)); }
-function leerEnCamino() { try { return JSON.parse(localStorage.getItem(CLAVE_EN_CAMINO)); } catch { return null; } }
-{
-  // Si lo publicado desde aquí ya está en línea (o ya pasó tiempo de sobra), el borrador sale sobrando.
-  const e = leerEnCamino();
-  if (!localStorage.getItem(CLAVE_BORRADOR) || (e && (e.huella === huella(PUBLICADO) || Date.now() - e.hora > 15 * 60000))) borrarBorrador();
-}
+const CLAVE_SESION = 'soac-admin', CLAVE_GUIA = 'soac-guia-vista';
+const NOMBRES = { ...Object.fromEntries(SECCIONES.map((x) => [x.clave, x.nombre])), encabezados: 'Encabezados', rotulos: 'Títulos', secciones: 'Orden de secciones' };
+// Dentro de la vista de celular el sitio solo muestra lo que le manda la ventana del editor.
+const ES_VISTA = new URLSearchParams(location.search).has('vista') && parent !== window;
+if (!ES_VISTA) revisarBorrador();
 
 const RUTAS = [
-  ['inicio', 'Inicio', Inicio, 'inicio'],
-  ['nosotros', 'Quiénes Somos', Nosotros, 'nosotros'],
-  ['proyectos', 'Ejes y Proyectos', Proyectos, 'proyectos'],
-  ['eventos', 'Eventos Sociales', Eventos, 'eventos'],
-  ['comunidad', 'Comunidad', Comunidad, 'comunidad'],
-  ['alianzas', 'Alianzas', Alianzas, 'alianzas'],
-  ['galeria', 'Galería', Galeria, 'galeria'],
-  ['merchandising', 'Merchandising', Merchandising, 'merchandising'],
-  ['contacto', 'Contacto', Contacto, 'contacto'],
+  ['inicio', 'Inicio', Inicio],
+  ['nosotros', 'Quiénes Somos', Nosotros],
+  ['proyectos', 'Ejes y Proyectos', Proyectos],
+  ['eventos', 'Eventos Sociales', Eventos],
+  ['comunidad', 'Comunidad', Comunidad],
+  ['alianzas', 'Alianzas', Alianzas],
+  ['galeria', 'Galería', Galeria],
+  ['merchandising', 'Merchandising', Merchandising],
+  ['contacto', 'Contacto', Contacto],
 ];
-const OCULTAS = { unete: [Registro, 'comunidad'] };
+// Página sin lugar en el menú: se llega con el botón Únete.
+const OCULTA = ['unete', 'Únete', Registro];
 
-const esObjeto = (x) => x && typeof x === 'object' && !Array.isArray(x);
-// Rellena con lo publicado lo que le falte a un borrador o respaldo de una versión anterior.
-function completar(datos, base = PUBLICADO) {
-  const r = { ...datos };
-  for (const k in base) {
-    if (r[k] === undefined || Array.isArray(r[k]) !== Array.isArray(base[k])) r[k] = base[k];
-    else if (esObjeto(base[k])) r[k] = completar(esObjeto(r[k]) ? r[k] : {}, base[k]);
-    else if (Array.isArray(base[k]) && esObjeto(base[k][0])) r[k] = r[k].filter(esObjeto);
-  }
-  return r;
-}
-function leerBorrador() {
-  try { const b = localStorage.getItem(CLAVE_BORRADOR); return b ? completar(JSON.parse(b)) : null; } catch { return null; }
-}
 const rutaActual = () => (location.hash.replace(/^#\/?/, '') || 'inicio').split('?')[0];
 
 function App() {
   const [ruta, setRuta] = useState(rutaActual());
-  const [admin, setAdmin] = useState(() => sessionStorage.getItem(CLAVE_SESION) === '1');
-  const [contenido, setContenidoBase] = useState(() => (admin && leerBorrador()) || PUBLICADO);
-  // Con qué se compara para saber si hay cambios sin publicar.
-  const [referencia, setReferencia] = useState(() => (leerEnCamino() && leerBorrador()) || PUBLICADO);
+  const [admin, setAdmin] = useState(() => !ES_VISTA && sessionStorage.getItem(CLAVE_SESION) === '1');
+  const [editando, setEditando] = useState(admin);
+  const [ventana, abrir] = useState(null); // la que está abierta: { tipo, … }
+  const [aviso, setAviso] = useState(null); // { texto, error, deshacer }
   const [publicacion, setPublicacion] = useState({ fase: 'nada' });
-  const vuelta = useRef(0); // para ignorar el aviso de una publicación si ya empezó otra
-  const vigente = useRef(contenido); vigente.current = contenido;
-  const [panel, setPanel] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [, setFotosListas] = useState(0);
+  const vuelta = useRef(0); // para ignorar el aviso de una publicación si ya empezó otra
+
+  const avisar = (texto, opciones) => setAviso({ texto, ...opciones });
+  const borrador = useBorrador({
+    conBorrador: admin,
+    alCambiar: () => { setAviso(null); setPublicacion((p) => (p.fase === 'listo' || p.fase === 'error' ? { fase: 'nada' } : p)); },
+    sinEspacio: () => avisar('Este navegador ya no puede guardar más cambios. Publica lo que llevas para no perderlo.', { error: true }),
+  });
+  const { contenido, referencia, vigente } = borrador;
 
   useEffect(() => {
-    const f = () => { setRuta(rutaActual()); setMenu(false); window.scrollTo(0, 0); };
+    const f = () => { setRuta(rutaActual()); setMenu(false); abrir(null); window.scrollTo(0, 0); };
     addEventListener('hashchange', f);
     return () => removeEventListener('hashchange', f);
   }, []);
-
   useEffect(() => { document.title = `${contenido.sitio.nombre} · ${contenido.sitio.nombreLargo}`; }, [contenido.sitio]);
-
-  const setContenido = (c) => {
-    setContenidoBase(c);
-    setPublicacion((p) => (p.fase === 'listo' || p.fase === 'error' ? { fase: 'nada' } : p));
-    try {
-      if (JSON.stringify(c) === JSON.stringify(PUBLICADO) && referencia === PUBLICADO) borrarBorrador();
-      else {
-        if (!localStorage.getItem(CLAVE_BORRADOR) && !localStorage.getItem(CLAVE_BASE)) localStorage.setItem(CLAVE_BASE, huella(PUBLICADO));
-        localStorage.removeItem(CLAVE_EN_CAMINO);
-        localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(c));
-      }
-    } catch {
-      alert('El navegador no tiene espacio para guardar más cambios. Usa fotos más ligeras o enlaces a imágenes, y publica lo que llevas para no perderlo.');
+  useEffect(() => {
+    if (!aviso) return;
+    const t = setTimeout(() => setAviso(null), aviso.error ? 12000 : 7000);
+    return () => clearTimeout(t);
+  }, [aviso]);
+  // Las fotos del borrador están guardadas en este navegador y tardan un momento en leerse.
+  const traerFotos = (c) => cargarFotos(c).then(() => setFotosListas((n) => n + 1));
+  useEffect(() => {
+    if (ES_VISTA) {
+      const recibir = (e) => {
+        if (vieneDe(e, parent) && e.data?.soac === 'contenido') { borrador.mostrar(e.data.contenido); traerFotos(e.data.contenido); }
+      };
+      addEventListener('message', recibir);
+      enviarA(parent, { soac: 'lista' });
+      return () => removeEventListener('message', recibir);
     }
-  };
+    if (admin) { traerFotos(vigente.current); limpiarFotos(vigente.current); }
+  }, []);
 
   const publicarCambios = async (forzar = false) => {
-    const enviado = contenido, esta = ++vuelta.current;
-    const avisar = (texto) => setPublicacion({ fase: 'subiendo', texto });
+    borrador.guardar();
+    const enviado = vigente.current, esta = ++vuelta.current;
     let final;
     try {
-      final = await publicar({ clave: leerClave(), contenido: enviado, base: localStorage.getItem(CLAVE_BASE), forzar, nombres: NOMBRES, avisar });
+      final = await publicar({ clave: leerClave(), contenido: enviado, bases: borrador.bases(), alIntentar: borrador.alIntentar, forzar, nombres: NOMBRES, avisar: (texto) => setPublicacion({ fase: 'subiendo', texto }) });
     } catch (e) {
       if (e.tipo === 'clave') olvidarClave();
+      if (!e.tipo) console.error(e);
       setPublicacion({ fase: e.tipo === 'conflicto' ? 'conflicto' : 'error', tipo: e.tipo, reciente: e.reciente, texto: e.tipo ? e.message : 'Algo falló al publicar. Tus cambios siguen guardados en este navegador.' });
       return;
     }
-    const meta = huella(final);
-    setReferencia(enviado);
-    localStorage.setItem(CLAVE_BASE, meta);
-    if (vigente.current === enviado) {
-      try {
-        localStorage.setItem(CLAVE_EN_CAMINO, JSON.stringify({ huella: meta, hora: Date.now() }));
-      } catch { /* sin espacio: al recargar se verá como borrador */ }
-    }
-    setPublicacion({ fase: 'esperando', texto: 'Cambios guardados. GitHub los está poniendo en línea; suele tardar uno o dos minutos. Ya puedes cerrar la página.' });
+    const meta = borrador.enviado(enviado, final);
+    setPublicacion({ fase: 'esperando', texto: 'Cambios guardados. Se verán en el sitio en uno o dos minutos. Ya puedes cerrar la página.' });
     const enLinea = await esperarEnLinea(meta);
     if (vuelta.current !== esta) return;
-    if (enLinea && vigente.current === enviado) {
-      // Las fotos ya son archivos del sitio: se suelta el borrador para liberar espacio.
-      setContenidoBase(final); setReferencia(final); localStorage.removeItem(CLAVE_BORRADOR);
-    }
-    setPublicacion({ fase: 'listo', texto: enLinea ? 'Listo: los cambios ya están en línea.' : 'Los cambios están guardados, pero GitHub tarda más de lo normal en mostrarlos. Revisa el sitio en unos minutos.' });
+    if (enLinea && vigente.current === enviado) borrador.enLinea(final);
+    setPublicacion({ fase: 'listo', texto: enLinea ? 'Listo: los cambios ya están en línea.' : 'Los cambios están guardados, pero tardan más de lo normal en mostrarse. Revisa el sitio en unos minutos.' });
   };
-  // Tras un conflicto: abandona el borrador y sigue desde lo que está publicado.
-  const usarReciente = () => {
-    const c = completar(publicacion.reciente);
-    setContenidoBase(c); setReferencia(c);
-    localStorage.removeItem(CLAVE_BORRADOR); localStorage.removeItem(CLAVE_EN_CAMINO);
-    localStorage.setItem(CLAVE_BASE, huella(publicacion.reciente));
-    setPublicacion({ fase: 'nada' });
-  };
+  const usarReciente = () => { borrador.adoptar(publicacion.reciente); setPublicacion({ fase: 'nada' }); };
 
   // Envía un formulario: a Formspree (u otro servicio) si hay dirección configurada; si no, abre el correo del visitante.
   const enviar = async (asunto, datos) => {
@@ -143,58 +117,80 @@ function App() {
   };
 
   const entrar = () => {
-    sessionStorage.setItem(CLAVE_SESION, '1'); setAdmin(true);
-    const b = leerBorrador(); if (b) setContenidoBase(b);
-    setPanel(true); location.hash = '#/inicio';
+    sessionStorage.setItem(CLAVE_SESION, '1');
+    borrador.retomar(); traerFotos(vigente.current);
+    setAdmin(true); setEditando(true); limpiarFotos(vigente.current); location.hash = '#/inicio';
+    // hashchange cierra las ventanas; la guía se abre después.
+    if (!localStorage.getItem(CLAVE_GUIA)) setTimeout(() => { abrir({ tipo: 'guia' }); localStorage.setItem(CLAVE_GUIA, '1'); }, 50);
   };
-  const salir = () => { sessionStorage.removeItem(CLAVE_SESION); setAdmin(false); setPanel(false); setContenidoBase(referencia); };
+  const salir = () => {
+    borrador.guardar();
+    if (borrador.hayCambios) avisar('Tus cambios quedaron guardados en este navegador, sin publicar. Los verás al volver a entrar.');
+    sessionStorage.removeItem(CLAVE_SESION);
+    abrir(null); setAdmin(false); setEditando(false); borrador.mostrar(referencia);
+  };
 
-  let Pagina, seccion;
-  const r = RUTAS.find((x) => x[0] === ruta);
-  if (r) { Pagina = r[2]; seccion = r[3]; }
-  else if (OCULTAS[ruta]) [Pagina, seccion] = OCULTAS[ruta];
-  else if (ruta !== 'admin') { Pagina = Inicio; seccion = 'inicio'; }
+  // Cambia entre editar y ver como visitante sin perder de vista lo que se estaba leyendo.
+  const alternar = () => {
+    const titulos = () => [...document.querySelectorAll('main :is(h1, h2, h3)')];
+    const lejos = (x) => Math.abs(x.getBoundingClientRect().top - innerHeight / 3);
+    const cerca = titulos().sort((a, b) => lejos(a) - lejos(b))[0], texto = cerca?.textContent, antes = cerca?.getBoundingClientRect().top;
+    abrir(null); setEditando(!editando);
+    requestAnimationFrame(() => {
+      const mismo = titulos().find((x) => x.textContent === texto);
+      if (mismo) scrollBy({ top: mismo.getBoundingClientRect().top - antes, behavior: 'instant' });
+    });
+  };
 
   const s = contenido.sitio;
   const colores = { '--marino': s.colores.marino, '--dorado': s.colores.dorado, '--cielo': s.colores.cielo };
+  if (ruta === 'admin' && !admin && !ES_VISTA) return <div className="sitio" style={colores}><Acceso clave={s.claveAdmin} entrar={entrar} sitio={s} foto={contenido.inicio.foto} /></div>;
+
+  const [pagina, , Pagina] = [...RUTAS, OCULTA].find((x) => x[0] === ruta) || RUTAS[0];
+  const ed = admin && editando ? crearAcciones({ vigente, cambiar: borrador.cambiar, avisar, abrir }) : null;
   return (
-    <div className={'sitio' + (panel ? ' con-panel' : '')} style={colores}>
-      <a href="#contenido" className="saltar" onClick={(e) => { e.preventDefault(); document.getElementById('contenido').focus(); }}>Saltar al contenido</a>
-      <header className="barra">
-        <a href="#/inicio" className="marca" aria-label={`${s.nombre}, inicio`}>
-          <Logotipo s={s} className="marca-logo" />
-          <span><strong>{s.nombre}</strong><small>{s.nombreLargo}</small></span>
-        </a>
-        <button type="button" className="menu-boton" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu(!menu)}>
-          {menu ? 'Cerrar' : 'Menú'}
-        </button>
-        <nav id="menu" className={menu ? 'abierto' : ''}>
-          {RUTAS.map(([clave, nombre]) => (
-            <a key={clave} href={`#/${clave}`} aria-current={ruta === clave ? 'page' : undefined}>{nombre}</a>
-          ))}
-          <a href="#/unete" className="boton dorado chico">Únete</a>
-        </nav>
-      </header>
+    <Sitio.Provider value={{ c: contenido, ed }}>
+      <div className={'sitio' + (ed ? ' editando' : '')} style={colores}>
+        {ed && <Editor {...{ borrador, pagina, ventana, abrir, publicacion, usarReciente, salir }} publicar={publicarCambios} verComoVisitante={alternar} />}
+        <a href="#contenido" className="saltar" onClick={(e) => { e.preventDefault(); document.getElementById('contenido').focus(); }}>Saltar al contenido</a>
+        <header className="barra">
+          <a href="#/inicio" className="marca" aria-label={`${s.nombre}, inicio`}>
+            <Logotipo s={s} className="marca-logo" />
+            <span><strong>{s.nombre}</strong><small>{s.nombreLargo}</small></span>
+          </a>
+          <button type="button" className="menu-boton" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu(!menu)}>
+            {menu ? 'Cerrar' : 'Menú'}
+          </button>
+          <nav id="menu" className={menu ? 'abierto' : ''}>
+            {RUTAS.map(([clave, nombre]) => (
+              <a key={clave} href={`#/${clave}`} aria-current={pagina === clave ? 'page' : undefined}>{nombre}</a>
+            ))}
+            <a href="#/unete" className="boton dorado chico">Únete</a>
+          </nav>
+        </header>
 
-      {admin && !panel && (
-        <button type="button" className="abrir-panel" onClick={() => setPanel(true)}>Editar esta página</button>
-      )}
+        <main id="contenido" tabIndex="-1"><Pagina key={pagina} c={contenido} enviar={enviar} /></main>
+        <PiePagina c={contenido} rutas={RUTAS} />
 
-      <main id="contenido" tabIndex="-1">
-        {ruta === 'admin' && !admin ? <Acceso clave={s.claveAdmin} entrar={entrar} />
-          : ruta === 'admin' ? <p className="ancho pagina">Ya iniciaste sesión. Usa el botón “Editar esta página”.</p>
-            : <Pagina key={ruta} c={contenido} enviar={enviar} admin={admin} />}
-      </main>
+        {admin && !editando && <button type="button" className="boton ed-volver" onClick={alternar}>Seguir editando</button>}
+        {aviso && <Aviso {...aviso} deshacer={aviso.deshacer && borrador.deshacer} cerrar={() => setAviso(null)} />}
+      </div>
+    </Sitio.Provider>
+  );
+}
 
-      <PiePagina c={contenido} rutas={RUTAS} />
-
-      {admin && panel && (
-        <PanelAdmin key={seccion} contenido={contenido} setContenido={setContenido} completar={completar} publicado={referencia}
-          publicacion={publicacion} publicar={publicarCambios} usarReciente={usarReciente}
-          cerrar={() => setPanel(false)} salir={salir} seccionInicial={seccion} />
-      )}
+// Con una ventana abierta, lo que está fuera de ella no se puede pulsar: el aviso va dentro.
+function Aviso({ texto, error, deshacer, cerrar }) {
+  const [ventana, setVentana] = useState(null);
+  useLayoutEffect(() => setVentana(document.querySelector('dialog[open]')));
+  const aviso = (
+    <div className={'ed-aviso' + (error ? ' error' : '')} role={error ? 'alert' : 'status'}>
+      <span>{texto}</span>
+      {deshacer && <button type="button" onClick={() => { deshacer(); cerrar(); }}>Deshacer</button>}
+      <button type="button" className="ed-icono" aria-label="Cerrar aviso" onClick={cerrar}><Icono nombre="cerrar" /></button>
     </div>
   );
+  return ventana ? createPortal(aviso, ventana) : aviso;
 }
 
 createRoot(document.getElementById('root')).render(<App />);
