@@ -274,7 +274,15 @@ textarea { resize: vertical; }
 .panel-pie { border-top: 1px solid var(--tinta); padding: 1rem 1.25rem; }
 .panel-acciones { display: flex; flex-wrap: wrap; gap: .5rem; }
 .panel-acciones .boton { padding: .55rem .8rem; font-size: .82rem; }
-.panel-acciones .boton:first-child { width: 100%; justify-content: center; padding: .8rem; }
+.publicar, .publicar form { display: grid; gap: .6rem; }
+.publicar p { margin: 0; font-size: .88rem; }
+.publicar .boton { justify-content: center; padding: .8rem; }
+.publicar input[type=checkbox] { width: auto; }
+.publicar .recordar { display: flex; gap: .5rem; align-items: center; font-size: .85rem; }
+.publicar .enlace { justify-self: start; background: none; border: 0; padding: 0; font: inherit; font-size: .82rem; text-decoration: underline; cursor: pointer; }
+.panel-mas { margin-top: .9rem; }
+.panel-mas summary { cursor: pointer; font-size: .85rem; }
+.panel-mas .panel-acciones { margin-top: .7rem; }
 .nota { font-size: .82rem; color: var(--tinta-2); margin-bottom: .8rem; }
 .aviso-panel { font-size: .85rem; margin: .8rem 0 0; color: var(--exito); }
 .lista { border: 1px solid var(--linea); padding: .75rem; }

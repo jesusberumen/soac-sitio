@@ -1,14 +1,29 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Inicio, Nosotros, Proyectos, Eventos, Comunidad, Registro, Alianzas, Galeria, Merchandising, Contacto, PiePagina } from './paginas.jsx';
 import { PanelAdmin, Acceso } from './admin.jsx';
 import { Logotipo } from './piezas.jsx';
+import { SECCIONES } from './esquema.js';
+import { huella, publicar, esperarEnLinea, leerClave, olvidarClave } from './publicar.js';
 
 // El contenido publicado viaja dentro del mismo index.html.
 const PUBLICADO = JSON.parse(document.getElementById('soac-contenido').textContent);
 // Cambia este nombre cuando cambie la estructura del contenido, para no mezclar borradores viejos.
 const CLAVE_BORRADOR = 'soac-borrador-3';
 const CLAVE_SESION = 'soac-admin';
+// Versión publicada sobre la que se hizo el borrador; evita encimar cambios de otra persona.
+const CLAVE_BASE = 'soac-base';
+// { huella, hora }: lo último que se publicó desde aquí y todavía no se ve en línea, si no se ha editado después.
+const CLAVE_EN_CAMINO = 'soac-en-camino';
+const NOMBRES = { ...Object.fromEntries(SECCIONES.map((x) => [x.clave, x.nombre])), encabezados: 'Encabezados' };
+
+function borrarBorrador() { [CLAVE_BORRADOR, CLAVE_BASE, CLAVE_EN_CAMINO].forEach((k) => localStorage.removeItem(k)); }
+function leerEnCamino() { try { return JSON.parse(localStorage.getItem(CLAVE_EN_CAMINO)); } catch { return null; } }
+{
+  // Si lo publicado desde aquí ya está en línea (o ya pasó tiempo de sobra), el borrador sale sobrando.
+  const e = leerEnCamino();
+  if (!localStorage.getItem(CLAVE_BORRADOR) || (e && (e.huella === huella(PUBLICADO) || Date.now() - e.hora > 15 * 60000))) borrarBorrador();
+}
 
 const RUTAS = [
   ['inicio', 'Inicio', Inicio, 'inicio'],
@@ -43,6 +58,11 @@ function App() {
   const [ruta, setRuta] = useState(rutaActual());
   const [admin, setAdmin] = useState(() => sessionStorage.getItem(CLAVE_SESION) === '1');
   const [contenido, setContenidoBase] = useState(() => (admin && leerBorrador()) || PUBLICADO);
+  // Con qué se compara para saber si hay cambios sin publicar.
+  const [referencia, setReferencia] = useState(() => (leerEnCamino() && leerBorrador()) || PUBLICADO);
+  const [publicacion, setPublicacion] = useState({ fase: 'nada' });
+  const vuelta = useRef(0); // para ignorar el aviso de una publicación si ya empezó otra
+  const vigente = useRef(contenido); vigente.current = contenido;
   const [panel, setPanel] = useState(false);
   const [menu, setMenu] = useState(false);
 
@@ -56,12 +76,54 @@ function App() {
 
   const setContenido = (c) => {
     setContenidoBase(c);
+    setPublicacion((p) => (p.fase === 'listo' || p.fase === 'error' ? { fase: 'nada' } : p));
     try {
-      if (JSON.stringify(c) === JSON.stringify(PUBLICADO)) localStorage.removeItem(CLAVE_BORRADOR);
-      else localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(c));
+      if (JSON.stringify(c) === JSON.stringify(PUBLICADO) && referencia === PUBLICADO) borrarBorrador();
+      else {
+        if (!localStorage.getItem(CLAVE_BORRADOR) && !localStorage.getItem(CLAVE_BASE)) localStorage.setItem(CLAVE_BASE, huella(PUBLICADO));
+        localStorage.removeItem(CLAVE_EN_CAMINO);
+        localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(c));
+      }
     } catch {
-      alert('El navegador no tiene espacio para guardar más cambios. Usa fotos más ligeras o enlaces a imágenes, y descarga el sitio para no perder lo que llevas.');
+      alert('El navegador no tiene espacio para guardar más cambios. Usa fotos más ligeras o enlaces a imágenes, y publica lo que llevas para no perderlo.');
     }
+  };
+
+  const publicarCambios = async (forzar = false) => {
+    const enviado = contenido, esta = ++vuelta.current;
+    const avisar = (texto) => setPublicacion({ fase: 'subiendo', texto });
+    let final;
+    try {
+      final = await publicar({ clave: leerClave(), contenido: enviado, base: localStorage.getItem(CLAVE_BASE), forzar, nombres: NOMBRES, avisar });
+    } catch (e) {
+      if (e.tipo === 'clave') olvidarClave();
+      setPublicacion({ fase: e.tipo === 'conflicto' ? 'conflicto' : 'error', tipo: e.tipo, reciente: e.reciente, texto: e.tipo ? e.message : 'Algo falló al publicar. Tus cambios siguen guardados en este navegador.' });
+      return;
+    }
+    const meta = huella(final);
+    setReferencia(enviado);
+    localStorage.setItem(CLAVE_BASE, meta);
+    if (vigente.current === enviado) {
+      try {
+        localStorage.setItem(CLAVE_EN_CAMINO, JSON.stringify({ huella: meta, hora: Date.now() }));
+      } catch { /* sin espacio: al recargar se verá como borrador */ }
+    }
+    setPublicacion({ fase: 'esperando', texto: 'Cambios guardados. GitHub los está poniendo en línea; suele tardar uno o dos minutos. Ya puedes cerrar la página.' });
+    const enLinea = await esperarEnLinea(meta);
+    if (vuelta.current !== esta) return;
+    if (enLinea && vigente.current === enviado) {
+      // Las fotos ya son archivos del sitio: se suelta el borrador para liberar espacio.
+      setContenidoBase(final); setReferencia(final); localStorage.removeItem(CLAVE_BORRADOR);
+    }
+    setPublicacion({ fase: 'listo', texto: enLinea ? 'Listo: los cambios ya están en línea.' : 'Los cambios están guardados, pero GitHub tarda más de lo normal en mostrarlos. Revisa el sitio en unos minutos.' });
+  };
+  // Tras un conflicto: abandona el borrador y sigue desde lo que está publicado.
+  const usarReciente = () => {
+    const c = completar(publicacion.reciente);
+    setContenidoBase(c); setReferencia(c);
+    localStorage.removeItem(CLAVE_BORRADOR); localStorage.removeItem(CLAVE_EN_CAMINO);
+    localStorage.setItem(CLAVE_BASE, huella(publicacion.reciente));
+    setPublicacion({ fase: 'nada' });
   };
 
   // Envía un formulario: a Formspree (u otro servicio) si hay dirección configurada; si no, abre el correo del visitante.
@@ -85,7 +147,7 @@ function App() {
     const b = leerBorrador(); if (b) setContenidoBase(b);
     setPanel(true); location.hash = '#/inicio';
   };
-  const salir = () => { sessionStorage.removeItem(CLAVE_SESION); setAdmin(false); setPanel(false); setContenidoBase(PUBLICADO); };
+  const salir = () => { sessionStorage.removeItem(CLAVE_SESION); setAdmin(false); setPanel(false); setContenidoBase(referencia); };
 
   let Pagina, seccion;
   const r = RUTAS.find((x) => x[0] === ruta);
@@ -127,7 +189,8 @@ function App() {
       <PiePagina c={contenido} rutas={RUTAS} />
 
       {admin && panel && (
-        <PanelAdmin key={seccion} contenido={contenido} setContenido={setContenido} completar={completar} publicado={PUBLICADO}
+        <PanelAdmin key={seccion} contenido={contenido} setContenido={setContenido} completar={completar} publicado={referencia}
+          publicacion={publicacion} publicar={publicarCambios} usarReciente={usarReciente}
           cerrar={() => setPanel(false)} salir={salir} seccionInicial={seccion} />
       )}
     </div>
