@@ -2,8 +2,9 @@
 // y GitHub Pages actualiza el sitio. La clave (token) la escribe cada editor en su navegador;
 // NUNCA debe escribirse en este código ni en el contenido, porque el repositorio es público.
 import { documentoHTML } from './plantilla.js';
+import { esLocal, buscarTextos, cambiarTextos, leerFoto, aDataURL } from './almacen.js';
 
-export const REPO = { dueno: 'jesusberumen', nombre: 'soac-sitio', rama: 'main' };
+const REPO = { dueno: 'jesusberumen', nombre: 'soac-sitio', rama: 'main' };
 const API = `https://api.github.com/repos/${REPO.dueno}/${REPO.nombre}`;
 
 export const ENLACE_CLAVE = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({
@@ -34,7 +35,7 @@ export function huella(contenido) {
 export function leerSitio(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const parte = (id) => doc.getElementById(id)?.textContent.trim() || '';
-  return { css: parte('soac-css'), js: parte('soac-app'), contenido: JSON.parse(parte('soac-contenido')) };
+  return { css: parte('soac-css'), js: parte('soac-app'), contenido: JSON.parse(parte('soac-datos')) };
 }
 
 export function armarSitio(contenido, { css, js }) {
@@ -51,6 +52,8 @@ export class ErrorPublicar extends Error {
   constructor(tipo, mensaje, extra) { super(mensaje); this.tipo = tipo; Object.assign(this, extra); }
 }
 
+const ESPERAR = 'GitHub pide esperar un momento. Intenta de nuevo en unos minutos.';
+
 async function pedir(clave, ruta, { cuerpo, metodo, crudo } = {}) {
   let r;
   try {
@@ -61,8 +64,11 @@ async function pedir(clave, ruta, { cuerpo, metodo, crudo } = {}) {
     });
   } catch { throw new ErrorPublicar('red', 'No hay conexión con GitHub. Revisa tu internet y vuelve a intentar.'); }
   if (r.status === 401) throw new ErrorPublicar('clave', 'La clave no es válida o ya venció. Pega una nueva.');
-  if (r.status === 429 || (r.status === 403 && (r.headers.get('x-ratelimit-remaining') === '0' || r.headers.get('retry-after')))) throw new ErrorPublicar('limite', 'GitHub pide esperar un momento. Intenta de nuevo en unos minutos.');
+  if (r.status === 429 || (r.status === 403 && (r.headers.get('x-ratelimit-remaining') === '0' || r.headers.get('retry-after')))) throw new ErrorPublicar('limite', ESPERAR);
+  // El límite por muchas subidas seguidas a veces solo se reconoce por el texto.
+  if (r.status === 403 && /rate limit/i.test(await r.text())) throw new ErrorPublicar('limite', ESPERAR);
   if (r.status === 403 || r.status === 404) throw new ErrorPublicar('clave', 'La clave no tiene permiso para publicar. Debe incluir el repositorio soac-sitio con permiso Contents: Read and write.');
+  if (r.status === 413 || (r.status === 422 && ruta === '/git/blobs')) throw new ErrorPublicar('foto', 'GitHub no aceptó una foto por ser demasiado pesada. Cámbiala por una más ligera y vuelve a publicar.');
   if (r.status === 409 || r.status === 422) throw new ErrorPublicar('choque', 'El sitio cambió mientras se publicaba. Pulsa Publicar otra vez.');
   if (!r.ok) throw new ErrorPublicar('github', `GitHub no respondió bien (error ${r.status}). Intenta de nuevo en unos minutos.`);
   return crudo ? r.text() : r.json();
@@ -71,35 +77,63 @@ async function pedir(clave, ruta, { cuerpo, metodo, crudo } = {}) {
 const EXTENSION = { jpeg: 'jpg', png: 'png', webp: 'webp', gif: 'gif', 'svg+xml': 'svg' };
 const FOTO = /^data:image\/(jpeg|png|webp|gif|svg\+xml);base64,(.+)$/s;
 
-// Sube cada foto nueva como archivo y devuelve el contenido con su ruta (fotos/….jpg).
-async function subirFotos(clave, contenido, avisar) {
-  const nuevas = new Set();
-  JSON.stringify(contenido, (_, v) => { if (typeof v === 'string' && FOTO.test(v)) nuevas.add(v); return v; });
-  const rutas = new Map(), archivos = new Map();
-  let n = 0;
-  for (const dato of nuevas) {
-    avisar(`Subiendo foto ${++n} de ${nuevas.size}…`);
-    const [, tipo, base64] = dato.match(FOTO);
-    const { sha } = await pedir(clave, '/git/blobs', { cuerpo: { content: base64, encoding: 'base64' } });
-    const path = `fotos/${sha.slice(0, 16)}.${EXTENSION[tipo]}`;
-    rutas.set(dato, path);
-    archivos.set(path, { path, mode: '100644', type: 'blob', sha });
+// Archivos ya subidos en esta visita: si la publicación se corta, el siguiente intento sigue donde se quedó.
+const subidos = new Map();
+
+// Sube las fotos nuevas y devuelve el contenido con sus rutas. Cada foto «local:» son varios archivos:
+// el máster (el que queda en el contenido) y sus versiones chicas, con el nombre que espera fotos.js.
+async function subirFotos({ clave, contenido, padre, nombres, avisar }) {
+  const rutas = new Map(), archivos = [], pendientes = [];
+  const locales = buscarTextos(contenido, esLocal);
+  const enSitio = new Set(locales.length ? (await pedir(clave, `/git/trees/${padre}?recursive=1`)).tree.map((x) => x.path) : []);
+  for (const ref of locales) {
+    const foto = await leerFoto(ref);
+    if (!foto) throw fotoPerdida(contenido, ref, nombres);
+    const nombre = `fotos/${foto.id}-${foto.ancho}x${foto.alto}`;
+    rutas.set(ref, `${nombre}.${foto.ext}`);
+    const partes = Object.entries(foto.versiones)
+      .map(([a, blob]) => ({ path: `${nombre}${Number(a) === foto.ancho ? '' : `-${a}`}.${foto.ext}`, blob }))
+      .filter((x) => !enSitio.has(x.path));
+    if (partes.length) pendientes.push({ ref, partes });
   }
-  const final = JSON.parse(JSON.stringify(contenido, (_, v) => rutas.get(v) ?? v));
-  return { final, archivos: [...archivos.values()] };
+  for (const dato of buscarTextos(contenido, (v) => FOTO.test(v))) pendientes.push({ dato });
+
+  const subir = async (base64) => (await pedir(clave, '/git/blobs', { cuerpo: { content: base64, encoding: 'base64' } })).sha;
+  const agregar = (path, sha) => archivos.push({ path, mode: '100644', type: 'blob', sha });
+  for (const [i, { ref, partes, dato }] of pendientes.entries()) {
+    avisar(`Subiendo foto ${i + 1} de ${pendientes.length}…`);
+    if (dato) {
+      const [, tipo, base64] = dato.match(FOTO);
+      const sha = await subir(base64);
+      rutas.set(dato, `fotos/${sha.slice(0, 16)}.${EXTENSION[tipo]}`);
+      agregar(rutas.get(dato), sha);
+    } else for (const { path, blob } of partes) {
+      if (!subidos.has(path)) {
+        const url = await aDataURL(blob).catch(() => { throw fotoPerdida(contenido, ref, nombres); });
+        subidos.set(path, await subir(url.split(',')[1]));
+      }
+      agregar(path, subidos.get(path));
+    }
+  }
+  return { final: cambiarTextos(contenido, rutas), archivos };
 }
 
-// base: huella de la versión sobre la que se editó. Si el sitio ya tiene otra, se detiene
+function fotoPerdida(contenido, ref, nombres) {
+  const k = Object.keys(contenido).find((x) => JSON.stringify(contenido[x]).includes(ref));
+  return new ErrorPublicar('foto', `Falta el archivo de una foto en “${nombres[k] || k}”: este navegador ya no lo tiene. Vuelve a subirla o quítala, y publica otra vez.`);
+}
+
+// bases: huellas de las versiones que se pueden reemplazar. Si el sitio ya tiene otra, se detiene
 // con un error 'conflicto' en lugar de borrar el trabajo de alguien más.
-export async function publicar({ clave, contenido, base, forzar, nombres = {}, avisar = () => {} }) {
+export async function publicar({ clave, contenido, bases, forzar, nombres = {}, avisar = () => {}, alIntentar = () => {} }) {
   avisar('Conectando con GitHub…');
   const padre = (await pedir(clave, `/git/ref/heads/${REPO.rama}`)).object.sha;
   // El código sale del repositorio y no de esta pestaña, que puede tener una versión vieja.
   const actual = leerSitio(await pedir(clave, `/contents/index.html?ref=${padre}`, { crudo: true }));
-  if (!forzar && huella(actual.contenido) !== base) {
+  if (!forzar && !bases.includes(huella(actual.contenido))) {
     throw new ErrorPublicar('conflicto', 'El sitio publicado cambió desde que empezaste a editar.', { reciente: actual.contenido });
   }
-  const { final, archivos } = await subirFotos(clave, contenido, avisar);
+  const { final, archivos } = await subirFotos({ clave, contenido, padre, nombres, avisar });
   if (huella(final) === huella(actual.contenido)) return final;
 
   avisar('Guardando cambios…');
@@ -111,17 +145,22 @@ export async function publicar({ clave, contenido, base, forzar, nombres = {}, a
     { path: 'index.html', mode: '100644', type: 'blob', content: armarSitio(final, actual) },
   ] } });
   const commit = await pedir(clave, '/git/commits', { cuerpo: { message: `Actualizar desde el panel: ${cambiadas.join(', ')}`, tree: arbol.sha, parents: [padre] } });
+  alIntentar(huella(final));
   await pedir(clave, `/git/refs/heads/${REPO.rama}`, { metodo: 'PATCH', cuerpo: { sha: commit.sha, force: false } });
   return final;
 }
 
 // Espera a que GitHub Pages muestre la versión nueva. Devuelve false si tarda más de lo normal.
-export async function esperarEnLinea(meta, { cada = 8000, intentos = 45 } = {}) {
-  for (let i = 0; i < intentos; i++) {
-    await new Promise((ok) => setTimeout(ok, cada));
+export async function esperarEnLinea(meta) {
+  for (let i = 0; i < 45; i++) {
+    await new Promise((ok) => setTimeout(ok, 8000));
     try {
       const r = await fetch(`${location.pathname}?v=${Date.now()}`, { cache: 'no-store' });
-      if (r.ok && huella(leerSitio(await r.text()).contenido) === meta) return true;
+      if (r.ok && huella(leerSitio(await r.text()).contenido) === meta) {
+        // El navegador guarda la página unos minutos; así "Ver el sitio" ya abre la nueva.
+        await fetch(location.pathname, { cache: 'reload' });
+        return true;
+      }
     } catch { /* se vuelve a intentar */ }
   }
   return false;

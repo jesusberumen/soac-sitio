@@ -14,7 +14,7 @@ const r = await build({
   legalComments: 'none',
 });
 const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
-const css = readFileSync('src/estilos.css', 'utf8');
+const css = ['src/estilos.css', 'src/editor/interfaz.css', 'src/editor/pagina.css'].map((f) => readFileSync(f, 'utf8')).join('\n');
 const contenido = JSON.parse(readFileSync('src/contenido.json', 'utf8'));
 
 const html = documentoHTML({

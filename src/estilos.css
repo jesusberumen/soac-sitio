@@ -1,7 +1,7 @@
 /* SOAC · hoja de estilos
-   Los tres colores de la marca salen del logotipo y se cambian en el panel (Ajustes).
+   Los tres colores de la marca salen del logotipo y se cambian al editar (Ajustes).
    Los demás se calculan a partir de ellos. */
-:root { --marino: #0f1d2c; --dorado: #c5a04a; --cielo: #4ba2ca; --panel: 440px; }
+:root { --marino: #0f1d2c; --dorado: #c5a04a; --cielo: #4ba2ca; }
 body, .sitio {
   --papel: #fff;
   --papel-2: #f3f3f1;
@@ -26,9 +26,11 @@ h1 { font-size: clamp(2rem, 4.2vw, 3.4rem); }
 h2 { font-size: clamp(1.6rem, 2.8vw, 2.3rem); }
 h3 { font-size: 1.2rem; line-height: 1.25; }
 h4 { font-size: 1.1rem; }
-p { margin: 0 0 1em; max-width: 68ch; }
+p { margin: 0 0 1em; max-width: 68ch; white-space: pre-line; }
 ul, ol, dl { margin: 0; padding: 0; list-style: none; }
-dd { margin: 0; }
+dd, figure { margin: 0; }
+dd > p { margin: 0; max-width: none; }
+dd > p + p { margin-top: 1em; }
 button { font-family: inherit; color: inherit; }
 main { min-height: 60vh; outline: 0; }
 :focus-visible { outline: 3px solid var(--cielo); outline-offset: 2px; }
@@ -36,7 +38,6 @@ main { min-height: 60vh; outline: 0; }
 .saltar:focus { left: 1rem; top: 1rem; background: var(--tinta); color: #fff; padding: .5rem 1rem; z-index: 99; }
 .ancho { width: 100%; max-width: 1280px; margin-inline: auto; padding-inline: clamp(1.25rem, 4vw, 2.5rem); }
 .estrecho { max-width: 760px; }
-.pagina { padding-block: 4rem; }
 
 /* ---------- barra superior ---------- */
 .barra { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 1.5rem; padding: .6rem clamp(1.25rem, 4vw, 2.5rem); background: #fff; border-bottom: 1px solid var(--linea); }
@@ -62,16 +63,14 @@ main { min-height: 60vh; outline: 0; }
 .boton.fantasma:hover { background: var(--papel-2); }
 .boton.chico { padding: .55rem .9rem; font-size: .9rem; }
 .boton:disabled { opacity: .5; cursor: not-allowed; }
-.enlace { font-weight: 600; text-decoration-color: var(--dorado); text-decoration-thickness: 2px; }
+.enlace { font-weight: 600; text-decoration: underline 2px var(--dorado); text-underline-offset: 4px; }
 .enlace:hover { text-decoration-color: currentColor; }
 .boton-texto { background: none; border: 0; padding: .4rem 0; font: 600 1rem var(--texto); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
-.icono { background: none; border: 1px solid transparent; width: 2rem; height: 2rem; font-size: 1.1rem; cursor: pointer; color: var(--tinta-2); border-radius: 2px; }
-.icono:hover { border-color: var(--linea); }
-.icono.peligro:hover { color: #a3261b; }
 
 /* ---------- portada y encabezados ---------- */
 .portada { background: var(--marino); color: #fff; }
-.portada > img { width: 100%; height: clamp(260px, 54vh, 620px); object-fit: cover; object-position: 50% 45%; }
+.portada-foto { height: clamp(260px, 54vh, 620px); }
+.portada-foto img { object-position: 50% 45%; }
 .portada > .ancho { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 1.5rem clamp(2rem, 5vw, 5rem); align-items: start; padding-block: clamp(2rem, 4vw, 3rem); }
 .portada h1 { margin: 0; font-size: clamp(1.9rem, 3.3vw, 2.9rem); }
 .portada p { margin: .3rem 0 0; }
@@ -82,7 +81,7 @@ main { min-height: 60vh; outline: 0; }
 .encabezado { background: var(--marino); color: #fff; }
 .encabezado > div { padding: 3.5rem clamp(1.25rem, 4vw, 2.5rem) 2.5rem max(clamp(1.25rem, 4vw, 2.5rem), calc((100vw - 1280px) / 2 + 2.5rem)); align-self: end; }
 .encabezado.con-foto { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
-.encabezado > img { width: 100%; height: 320px; object-fit: cover; }
+.encabezado-foto { height: 320px; }
 .encabezado h1 { margin: 0; }
 .encabezado p { font-size: 1.12rem; margin: .8rem 0 0; }
 
@@ -93,8 +92,6 @@ main { min-height: 60vh; outline: 0; }
 .dos-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(2.5rem, 5vw, 5rem); align-items: start; }
 .dos-col.centrado { align-items: center; }
 .destacado { font-size: 1.12rem; }
-.titulo-fila { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .5rem 2rem; margin-bottom: 1.5rem; }
-.titulo-fila h2 { margin: 0; }
 .meta { font-weight: 600; font-size: .95rem; color: var(--dorado-texto); margin-bottom: .4rem; }
 .separado { margin-top: 2.5rem; font-size: 1.4rem; }
 
@@ -103,13 +100,19 @@ main { min-height: 60vh; outline: 0; }
 .breve time { color: var(--tinta-2); }
 .filas li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .5rem clamp(1.5rem, 5vw, 5rem); padding-block: 1.6rem; border-top: 1px solid var(--linea); }
 .filas h3 { margin-bottom: .3rem; }
-.filas .foto { margin-top: 1rem; }
+.filas figure { margin-top: 1rem; }
 
 /* ---------- fotos ---------- */
-.foto { margin: 0; }
-.foto img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; background: var(--papel-2); border-radius: 2px; }
+/* La clase que da el tamaño va en .marco o, al editar, en lo que lo envuelve. */
+.marco { display: block; overflow: hidden; }
+.marco > img { width: 100%; height: 100%; object-fit: cover; }
+.marco > .relleno-dibujo { height: 100%; }
+.foto { aspect-ratio: 3 / 2; background: var(--papel-2); border-radius: 2px; }
+.cuadrada { aspect-ratio: 1; }
+/* Al editar, el hueco de una foto opcional no ocupa lo que la foto. */
+:is(.realizado, .filas) .foto:has(> button) { aspect-ratio: auto; height: 96px; }
 .credito { display: block; font-size: .8rem; color: var(--tinta-2); margin-top: .4rem; }
-.relleno-dibujo { display: grid; place-items: center; aspect-ratio: 3 / 2; background: var(--marino); padding: 7%; border-radius: 2px; overflow: hidden; }
+.relleno-dibujo { display: grid; place-items: center; background: var(--marino); padding: 7%; border-radius: 2px; overflow: hidden; }
 .relleno-dibujo .dibujo { width: 100%; height: 100%; min-height: 0; }
 .v-pieza { stroke-width: 1.8; fill: none; stroke: #fff; vector-effect: non-scaling-stroke; }
 .v-pieza.fino { stroke-width: 1; }
@@ -123,22 +126,22 @@ main { min-height: 60vh; outline: 0; }
 
 .ejes-inicio { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); background: var(--marino); color: #fff; }
 .ejes-foto { position: relative; min-height: 540px; }
-.ejes-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s; }
-.ejes-foto img.visible { opacity: 1; }
+.ejes-foto > span { position: absolute; inset: 0; opacity: 0; transition: opacity .35s; }
+.ejes-foto > .visible { opacity: 1; }
 .ejes-lista { align-self: center; padding: 3.5rem clamp(1.25rem, 5vw, 4.5rem); }
-.ejes-lista a { display: block; padding-block: 1.1rem; border-top: 1px solid #ffffff40; font-size: 1.15rem; font-weight: 600; text-decoration: none; }
-.ejes-lista a.activo { color: var(--dorado); }
+.eje-nombre { display: block; padding-block: 1.1rem; border-top: 1px solid #ffffff40; font-size: 1.15rem; font-weight: 600; text-decoration: none; }
+.eje-nombre.activo { color: var(--dorado); }
 
 .tarjetas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 2rem; }
-.tarjetas .foto { margin-bottom: 1rem; }
+.tarjetas figure { margin-bottom: 1rem; }
 .tarjetas li > p { margin-bottom: .5rem; }
 .tarjetas h3 { margin-bottom: .4rem; }
-.productos .foto img { aspect-ratio: 1; }
+.productos .foto { aspect-ratio: 1; }
 .precio { font-weight: 700; color: var(--dorado-texto); }
 
 .invitacion { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem clamp(1.5rem, 5vw, 5rem); }
-.invitacion p { font-size: 1.12rem; margin-bottom: 1.5rem; }
-.panoramica { width: 100%; height: clamp(240px, 42vh, 460px); object-fit: cover; margin-top: clamp(3rem, 6vw, 5rem); margin-bottom: calc(-1 * clamp(3.5rem, 7vw, 6rem)); }
+.invitacion .destacado > * { margin-bottom: 1.5rem; }
+.panoramica { height: clamp(240px, 42vh, 460px); margin-top: clamp(3rem, 6vw, 5rem); margin-bottom: calc(-1 * clamp(3.5rem, 7vw, 6rem)); }
 
 /* ---------- quiénes somos ---------- */
 .puntos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(2.5rem, 5vw, 5rem); margin-block: 1rem 2.5rem; }
@@ -146,11 +149,19 @@ main { min-height: 60vh; outline: 0; }
 .puntos h3 { margin-bottom: .5rem; }
 .personas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(2.5rem, 5vw, 5rem); }
 .personas li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem; padding-block: 1.1rem; border-top: 1px solid var(--linea); }
-.personas span { color: var(--tinta-2); }
+.personas > li > span { color: var(--tinta-2); }
 .personas.con-retratos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.25rem 1.5rem; }
 .con-retratos li { display: block; border: 0; padding: 0; }
-.con-retratos img { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 50% 20%; margin-bottom: .8rem; }
-.con-retratos span, .con-retratos strong { display: block; }
+.retrato { aspect-ratio: 1; }
+/* Al editar, sin ningún retrato todavía, el hueco para agregarlo va chico junto al nombre. */
+.personas:not(.con-retratos) > li:has(> .retrato) { grid-template-columns: 96px minmax(0, 2fr) minmax(0, 3fr); align-items: center; }
+@media (max-width: 860px) {
+  .personas:not(.con-retratos) > li:has(> .retrato) { grid-template: auto auto 1fr / 96px minmax(0, 1fr); gap: .1rem 1rem; align-items: start; }
+  .personas:not(.con-retratos) > li > .retrato { grid-row: span 3; }
+}
+.con-retratos .retrato { margin-bottom: .8rem; }
+.retrato img { object-position: 50% 20%; }
+.con-retratos li > span, .con-retratos strong { display: block; }
 
 /* ---------- ejes ---------- */
 .ejes { display: grid; gap: clamp(3rem, 6vw, 5rem); }
@@ -160,12 +171,10 @@ main { min-height: 60vh; outline: 0; }
 .realizado { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: .5rem clamp(1.5rem, 5vw, 5rem); padding-block: 2rem; border-top: 1px solid var(--linea); }
 .realizado h3 { font-size: 1.6rem; }
 .realizado p { margin-bottom: .4rem; }
-.realizado .foto { margin-top: 1rem; }
-.realizado .tira { margin-top: 1rem; }
-.tira { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; }
+.realizado figure { margin-top: 1rem; }
+.fotos-evento { grid-column: 1 / -1; margin-top: 1rem; }
+.tira { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; }
 .tira button, .galeria button { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 2px; overflow: hidden; }
-.tira img { width: 100%; aspect-ratio: 1; object-fit: cover; }
-.nota-admin { grid-column: 1 / -1; max-width: none; margin: 0; border: 1px dashed var(--dorado-texto); padding: 1rem; font-size: .95rem !important; border-radius: 2px; }
 .calendario-bloque { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: clamp(2rem, 5vw, 5rem); align-items: start; }
 .calendario { background: #fff; border-radius: 2px; padding: 1.5rem; }
 .cal-cabeza { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
@@ -181,7 +190,7 @@ main { min-height: 60vh; outline: 0; }
 .lista-eventos li { padding-block: 1.25rem; border-top: 1px solid var(--linea); }
 .lista-eventos h4 { margin-bottom: .3rem; }
 .evento-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; }
-.evento-acciones a { font-weight: 600; }
+.asistir { font-weight: 600; text-decoration: underline 1px; text-underline-offset: 4px; }
 
 /* ---------- comunidad ---------- */
 .requisitos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 2.5rem 5rem; }
@@ -191,9 +200,11 @@ main { min-height: 60vh; outline: 0; }
 
 /* ---------- alianzas ---------- */
 .ofrecemos > div { padding-block: 1rem; border-top: 1px solid var(--linea); }
+.socios strong { display: block; }
 .socios { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1.25rem; }
-.socios a { display: grid; place-items: center; height: 120px; background: #fff; padding: 1.25rem; text-decoration: none; text-align: center; border-radius: 2px; }
-.socios img { max-height: 80px; object-fit: contain; }
+.socio { display: grid; place-items: center; height: 120px; background: #fff; padding: 1.25rem; text-decoration: none; text-align: center; border-radius: 2px; }
+.logo-socio { width: 100%; height: 80px; }
+.logo-socio img { object-fit: contain; }
 .caja-form { background: var(--papel-2); padding: clamp(1.25rem, 3vw, 2.25rem); }
 .gris .caja-form { background: #fff; }
 .caja-form h2 { font-size: 1.6rem; }
@@ -203,7 +214,6 @@ main { min-height: 60vh; outline: 0; }
 .filtros button { font: 600 .95rem var(--texto); padding: .65rem 1.1rem; border: 1px solid var(--linea); background: transparent; border-radius: 2px; cursor: pointer; }
 .filtros button[aria-pressed=true] { background: var(--marino); color: #fff; }
 .galeria { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 1.25rem; }
-.galeria img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 .galeria p { margin: .6rem 0 0; font-weight: 500; }
 .galeria time { display: block; font-weight: 400; font-size: .9rem; }
 .visor { position: fixed; inset: 0; background: color-mix(in srgb, var(--marino) 95%, transparent); display: grid; place-items: center; z-index: 50; padding: 1.25rem; outline: 0; }
@@ -215,13 +225,14 @@ main { min-height: 60vh; outline: 0; }
 .visor-botones button { background: none; border: 1px solid #ffffff80; color: #fff; font: 600 1rem var(--texto); padding: .7rem 1.1rem; border-radius: 2px; cursor: pointer; }
 
 /* ---------- instagram, merchandising y contacto ---------- */
-.instagram { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--marino); }
+.instagram { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--marino); color: #fff; }
+.instagram > button { grid-column: auto; width: auto; margin: 1rem; }
 .ig-perfil { grid-row: span 2; display: flex; flex-direction: column; justify-content: end; padding: clamp(1.5rem, 4vw, 3rem); background: var(--dorado); color: var(--marino); text-decoration: none; }
 .ig-perfil h2 { margin-bottom: .3rem; }
 .ig-perfil span { font-size: 1.15rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .ig-foto { overflow: hidden; }
-.ig-foto img { width: 100%; height: 100%; aspect-ratio: 3 / 2; object-fit: cover; transition: opacity .2s; }
-.ig-foto:hover img { opacity: .8; }
+.ig-imagen { height: 100%; aspect-ratio: 3 / 2; transition: opacity .2s; }
+a.ig-foto:hover .ig-imagen { opacity: .8; }
 .ig-foto:focus-visible { outline-offset: -4px; }
 .fotos-0 .ig-perfil { grid-column: 1 / -1; }
 .fotos-1 .ig-foto { grid-column: span 2; grid-row: span 2; }
@@ -255,52 +266,6 @@ textarea { resize: vertical; }
 .pie .pie-creditos { margin-top: 3rem; margin-bottom: 0; font-size: .85rem; color: #ffffffcc; }
 .pie .pie-final { display: flex; justify-content: space-between; margin-top: .6rem; font-size: .9rem; color: #ffffffcc; }
 
-/* ---------- acceso y panel de admin ---------- */
-.acceso form { max-width: 380px; display: grid; gap: 1rem; }
-.acceso h1 { font-size: 2.4rem; }
-.abrir-panel { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 30; font: 500 .95rem var(--texto); background: var(--marino); color: #fff; border: 0; padding: .9rem 1.3rem; border-radius: 2px; cursor: pointer; box-shadow: 0 2px 0 var(--dorado-texto); }
-.sitio.con-panel { margin-right: var(--panel); }
-.con-panel .barra nav { min-width: 0; overflow-x: auto; }
-.panel { position: fixed; top: 0; right: 0; bottom: 0; width: var(--panel); background: #fff; border-left: 1px solid var(--tinta); z-index: 40; display: grid; grid-template-rows: auto auto 1fr auto; font-size: .95rem; }
-.panel-cabeza { display: flex; justify-content: space-between; align-items: start; padding: 1rem 1.25rem; border-bottom: 1px solid var(--linea); }
-.panel-cabeza strong { display: block; font: 600 1.3rem var(--titulo); }
-.estado-cambios { font: .75rem var(--texto); color: var(--tinta-2); }
-.estado-cambios.pendiente { color: var(--dorado-texto); }
-.panel-tabs { display: flex; flex-wrap: wrap; gap: .25rem; padding: .75rem 1.25rem; border-bottom: 1px solid var(--linea); }
-.panel-tabs button { font: 500 .8rem var(--texto); border: 1px solid var(--linea); background: transparent; padding: .35rem .6rem; border-radius: 2px; cursor: pointer; }
-.panel-tabs button.activo { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
-.panel-cuerpo { overflow-y: auto; padding: 1.25rem; display: grid; gap: 1.1rem; align-content: start; }
-.panel-cuerpo input, .panel-cuerpo textarea, .panel-cuerpo select { font-size: .92rem; padding: .55rem .65rem; }
-.panel-pie { border-top: 1px solid var(--tinta); padding: 1rem 1.25rem; }
-.panel-acciones { display: flex; flex-wrap: wrap; gap: .5rem; }
-.panel-acciones .boton { padding: .55rem .8rem; font-size: .82rem; }
-.publicar, .publicar form { display: grid; gap: .6rem; }
-.publicar p { margin: 0; font-size: .88rem; }
-.publicar .boton { justify-content: center; padding: .8rem; }
-.publicar input[type=checkbox] { width: auto; }
-.publicar .recordar { display: flex; gap: .5rem; align-items: center; font-size: .85rem; }
-.publicar .enlace { justify-self: start; background: none; border: 0; padding: 0; font: inherit; font-size: .82rem; text-decoration: underline; cursor: pointer; }
-.panel-mas { margin-top: .9rem; }
-.panel-mas summary { cursor: pointer; font-size: .85rem; }
-.panel-mas .panel-acciones { margin-top: .7rem; }
-.nota { font-size: .82rem; color: var(--tinta-2); margin-bottom: .8rem; }
-.aviso-panel { font-size: .85rem; margin: .8rem 0 0; color: var(--exito); }
-.lista { border: 1px solid var(--linea); padding: .75rem; }
-.lista > .boton { justify-self: start; margin-top: .25rem; }
-.item { border: 1px solid var(--linea); background: #fff; }
-.item.abierto { border-color: var(--tinta); }
-.item-cabeza { display: flex; align-items: center; }
-.item-titulo { flex: 1; text-align: left; background: none; border: 0; padding: .6rem .75rem; font: 500 .9rem var(--texto); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.item-cuerpo { padding: .75rem; border-top: 1px solid var(--linea); display: grid; gap: .9rem; }
-.frase { display: flex; gap: .25rem; margin-bottom: .35rem; }
-.campo-imagen { display: grid; grid-template-columns: 96px 1fr; gap: .75rem; }
-.campo-imagen > div:last-child { display: flex; flex-wrap: wrap; gap: .4rem; align-content: start; }
-.miniatura { width: 96px; height: 72px; background: var(--papel-2); display: grid; place-items: center; font: .7rem var(--texto); color: var(--tinta-2); }
-.miniatura img { width: 100%; height: 100%; object-fit: cover; }
-
-.campo-imagen small { width: 100%; color: var(--tinta-2); }
-.campo-color input { width: 5rem; height: 2.6rem; padding: .2rem; }
-
 /* ---------- pantallas chicas ---------- */
 @media (max-width: 1340px) {
   .menu-boton { display: block; }
@@ -310,8 +275,6 @@ textarea { resize: vertical; }
   .barra nav a.boton { margin-top: 1rem; padding: 1rem; }
 }
 @media (max-width: 1100px) {
-  .sitio.con-panel { margin-right: 0; }
-  .panel { width: min(100%, var(--panel)); box-shadow: -8px 0 24px #0f1d2c33; }
   .pie > div { grid-template-columns: 1fr 1fr; }
   .pie-marca { grid-column: 1 / -1; }
 }
@@ -319,14 +282,15 @@ textarea { resize: vertical; }
   .dos-col, .puntos, .eje, .realizado, .calendario-bloque, .requisitos, .invitacion, .filas li, .personas, .ejes-inicio, .portada > .ancho, .encabezado.con-foto { grid-template-columns: minmax(0, 1fr); }
   .puntos { gap: 0; }
   .tarjetas, .galeria, .personas.con-retratos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .portada > img { height: 34vh; }
-  .encabezado > img { height: 200px; order: -1; }
+  .portada-foto { height: 34vh; }
+  .encabezado-foto { height: 200px; order: -1; }
   .encabezado > div { padding-block: 1.75rem; }
   .ejes-foto { min-height: 300px; }
   .ejes-lista { padding-block: 2.5rem; }
   .instagram { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ig-perfil { grid-column: 1 / -1; grid-row: auto; padding-block: 2rem; }
 }
+@media (min-width: 861px) { .foto-izquierda > :last-child { order: -1; } }
 @media (max-width: 560px) {
   .sitio { font-size: 16px; }
   .tarjetas, .galeria { grid-template-columns: minmax(0, 1fr); }

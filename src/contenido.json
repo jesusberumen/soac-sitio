@@ -72,6 +72,11 @@
       "titulo": "Contacto",
       "texto": "",
       "foto": "https://images.unsplash.com/photo-1556388158-158ea5ccacbd"
+    },
+    "unete": {
+      "titulo": "Únete a la SOAC",
+      "texto": "Completa tus datos y te contactamos para integrarte al área correspondiente.",
+      "foto": ""
     }
   },
   "nosotros": {
@@ -426,5 +431,138 @@
   "contacto": {
     "direccion": "Instituto de Ingeniería y Tecnología, Av. del Charro 450 Nte., Ciudad Juárez, Chih.",
     "horario": "Lunes a viernes, 12:00 a 16:00"
+  },
+  "rotulos": {
+    "inicioProximos": "Próximos eventos",
+    "inicioRealizados": "Trayectoria",
+    "enlaceNosotros": "Misión, visión y mesa directiva",
+    "enlaceEventos": "Ver eventos",
+    "ejes": "Ejes de trabajo",
+    "mision": "Misión",
+    "vision": "Visión",
+    "directiva": "Mesa directiva",
+    "proyectos": "Proyectos",
+    "responsable": "Responsable:",
+    "realizados": "Eventos realizados",
+    "calendario": "Calendario aeronáutico",
+    "proximos": "Próximos eventos",
+    "sinEventos": "No hay fechas programadas por ahora.",
+    "botonAsistir": "Registrarme",
+    "botonCalendario": "Añadir a mi calendario",
+    "areas": "¿Quiénes forman parte?",
+    "requisitos": "Requisitos para integrarte",
+    "botonUnete": "Llenar registro",
+    "botonRegistro": "Enviar registro",
+    "ofrecemos": "¿Qué ofrecemos?",
+    "portal": "Portal de alianzas",
+    "portalTexto": "Cuéntanos qué tienes en mente y te respondemos por correo.",
+    "botonAlianza": "Enviar propuesta",
+    "aliados": "Aliados",
+    "sinFotos": "Aún no hay fotos.",
+    "pedido": "Haz tu pedido",
+    "pedidoTexto": "Dinos qué artículo quieres y te confirmamos por correo disponibilidad, pago y entrega.",
+    "sinProductos": "Todavía no hay artículos",
+    "correo": "Correo",
+    "telefono": "Teléfono",
+    "direccion": "Dirección",
+    "mapa": "Ver en el mapa",
+    "horario": "Horario",
+    "redes": "Redes",
+    "escribenos": "Escríbenos",
+    "botonEnviar": "Enviar"
+  },
+  "secciones": {
+    "inicio": [
+      {
+        "id": "presentacion"
+      },
+      {
+        "id": "ejes"
+      },
+      {
+        "id": "instagram"
+      },
+      {
+        "id": "empresas"
+      }
+    ],
+    "nosotros": [
+      {
+        "id": "presentacion"
+      },
+      {
+        "id": "mision"
+      },
+      {
+        "id": "colaborar"
+      },
+      {
+        "id": "directiva"
+      }
+    ],
+    "proyectos": [
+      {
+        "id": "ejes"
+      },
+      {
+        "id": "proyectos"
+      }
+    ],
+    "eventos": [
+      {
+        "id": "realizados"
+      },
+      {
+        "id": "calendario"
+      }
+    ],
+    "comunidad": [
+      {
+        "id": "presentacion"
+      },
+      {
+        "id": "areas"
+      },
+      {
+        "id": "requisitos"
+      },
+      {
+        "id": "instagram"
+      }
+    ],
+    "alianzas": [
+      {
+        "id": "portal"
+      },
+      {
+        "id": "socios"
+      }
+    ],
+    "galeria": [
+      {
+        "id": "fotos"
+      },
+      {
+        "id": "instagram"
+      }
+    ],
+    "merchandising": [
+      {
+        "id": "productos"
+      },
+      {
+        "id": "pedido"
+      }
+    ],
+    "contacto": [
+      {
+        "id": "datos"
+      }
+    ],
+    "unete": [
+      {
+        "id": "formulario"
+      }
+    ]
   }
 }
