@@ -302,7 +302,7 @@ textarea { resize: vertical; }
 .guia ul { list-style: disc; }
 .guia textarea { font: .75rem/1.4 monospace; margin-block: .5rem; }
 .aviso-panel { font-size: .85rem; margin: .8rem 0 0; color: var(--exito); }
-.lista { border: 1px solid var(--linea); padding: .75rem; }
+.lista { grid-template-columns: minmax(0, 1fr); border: 1px solid var(--linea); padding: .75rem; }
 .lista > .boton { justify-self: start; margin-top: .25rem; }
 .item { border: 1px solid var(--linea); background: #fff; }
 .item.abierto { border-color: var(--tinta); }
