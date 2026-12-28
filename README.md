@@ -1,6 +1,6 @@
 # Sitio de SOAC
 
-Un solo archivo, `index.html`, contiene todo el sitio: React, estilos, dibujos y contenido. Se puede subir a cualquier hosting estático (GitHub Pages, Netlify, Hostinger, el servidor de la universidad) o abrirse con doble clic.
+`index.html` contiene el sitio: React, estilos, dibujos y contenido. Las fotos subidas desde el panel van en `fotos/`. Se puede subir a cualquier hosting estático (GitHub Pages, Netlify, Hostinger, el servidor de la universidad) o abrirse con doble clic.
 
 ## Cómo edita el admin (sin tocar código)
 
@@ -8,9 +8,24 @@ Un solo archivo, `index.html`, contiene todo el sitio: React, estilos, dibujos y
 2. Escribe la contraseña. La inicial es `soac2026`; cámbiala en Ajustes.
 3. Aparece el botón "Editar esta página". El panel abre la sección de la página en la que estás.
 4. Edita textos, agrega o borra proyectos, eventos, fotos, integrantes de la directiva y aliados. Los cambios se ven al momento y se guardan en ese navegador.
-5. Cuando termines, pulsa "Descargar sitio para publicar" y sube ese `index.html` a tu hosting en lugar del anterior. Hasta ese paso, solo tú ves los cambios.
+5. Pulsa "Publicar cambios". La primera vez pide la clave de publicación. En uno o dos minutos el sitio queda actualizado para todos.
 
-"Respaldo (.json)" guarda una copia del contenido; "Cargar respaldo" la restaura en cualquier computadora.
+Si otra persona publicó mientras editabas, el panel se detiene y te deja elegir entre abrir su versión (descarga antes un respaldo de la tuya) o publicar la tuya encima.
+
+## Clave de publicación
+
+La crea una sola vez el dueño de la cuenta de GitHub y se la pasa en privado a quien vaya a editar. Esa persona no necesita cuenta de GitHub.
+
+1. Abre el enlace "créala aquí" del panel (o GitHub > Settings > Developer settings > Fine-grained tokens).
+2. En "Repository access" elige "Only select repositories" y marca solo `soac-sitio`.
+3. En permisos deja "Contents: Read and write". Genera la clave y cópiala; GitHub la muestra una sola vez.
+4. Pégala en el panel al publicar.
+
+Dura hasta un año. Quien la tenga puede cambiar cualquier archivo de este repositorio, así que no la escribas en el código, en el contenido ni en un grupo. Si se filtra o alguien deja de editar, bórrala en GitHub y crea otra. Publicar solo funciona con el sitio abierto en `https://`.
+
+Cada publicación es un commit: para volver atrás, revierte ese commit en GitHub.
+
+En "Más opciones", "Respaldo (.json)" guarda una copia del contenido; "Cargar respaldo" la restaura en cualquier computadora.
 
 ## Formularios (registro, alianzas, contacto)
 
@@ -40,12 +55,13 @@ Las páginas de Inicio, Comunidad y Galería muestran hasta cuatro publicaciones
 
 ## Límites que conviene saber
 
-- La contraseña solo esconde el panel. Está dentro del archivo, así que no es seguridad real. Si algún día necesitan varios editores o cuentas, el siguiente paso es un backend (Supabase o Firebase).
-- Las fotos subidas se reducen (1920 px las de portada, 1400 px las demás) y viajan dentro del archivo. El navegador guarda unos 5 MB de borrador, alrededor de 12 fotos por tanda; para más, conviene subirlas a otro lado (Google Drive público, Imgur, el hosting) y pegar el enlace.
+- La contraseña solo esconde el panel; cualquiera puede leerla en el código. Lo que protege el sitio es la clave de publicación, que nunca se guarda en el repositorio.
+- Las fotos subidas se reducen (1920 px las de portada, 1400 px las demás) y al publicar se guardan en `fotos/`. El navegador guarda unos 5 MB de borrador, alrededor de 12 fotos: publica por tandas.
 
 ## Para quien programe
 
-- `src/contenido.json`: contenido inicial.
+- `src/contenido.json`: contenido publicado. El panel lo actualiza junto con `index.html`, así que haz `git pull` antes de cambiar algo y vuelve a compilar.
+- `src/publicar.js`: guarda los cambios del panel en GitHub. Si cambia el dueño o el nombre del repositorio, se ajusta ahí.
 - `src/esquema.js`: qué campos ve el admin en cada sección. Un campo nuevo se agrega ahí y se usa en `src/paginas.jsx`.
 - `src/vectores.jsx`: dibujos SVG (perfil NACA 2412 calculado, avión en planta, turbofán, rosa de rumbos).
 - `src/piezas.jsx`: fotos, encabezados, visor, Instagram y formularios.

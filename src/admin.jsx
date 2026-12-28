@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { SECCIONES, CAMPOS_ENCABEZADO } from './esquema.js';
-import { documentoHTML } from './plantilla.js';
+import { armarSitio, leerSitio, leerClave, guardarClave, olvidarClave, ENLACE_CLAVE } from './publicar.js';
 
 // ---------- utilidades ----------
 
@@ -30,16 +30,6 @@ function leerImagen(archivo, ancho = 1400) {
       img.src = lector.result;
     };
     lector.readAsDataURL(archivo);
-  });
-}
-
-export function sitioCompleto(contenido) {
-  const css = document.getElementById('soac-css')?.textContent || '';
-  const js = document.getElementById('soac-app')?.textContent || '';
-  return documentoHTML({
-    titulo: `${contenido.sitio.nombre} · ${contenido.sitio.nombreLargo}`,
-    descripcion: contenido.sitio.descripcionCorta || '',
-    imagen: contenido.inicio.foto, css, contenido, js,
   });
 }
 
@@ -85,7 +75,7 @@ function Campo({ campo, valor, cambiar }) {
 
 function CampoImagen({ id, campo, etiqueta, valor, cambiar }) {
   const [error, setError] = useState('');
-  const esArchivo = valor && valor.startsWith('data:');
+  const esArchivo = valor && /^(data:|fotos\/)/.test(valor);
   return (
     <div className="campo">
       {etiqueta}
@@ -172,13 +162,14 @@ function EditorLista({ campos, nuevo, titulo, etiqueta, valor, cambiar, ordenar 
 
 // ---------- panel ----------
 
-export function PanelAdmin({ contenido, setContenido, completar, publicado, cerrar, salir, seccionInicial }) {
+export function PanelAdmin({ contenido, setContenido, completar, publicado, publicacion, publicar, usarReciente, cerrar, salir, seccionInicial }) {
   const [tab, setTab] = useState(seccionInicial || 'inicio');
   const [aviso, setAviso] = useState('');
   const sec = SECCIONES.find((s) => s.clave === tab);
   const valor = contenido[tab];
   const cambiar = (v) => setContenido({ ...contenido, [tab]: v });
   const hayCambios = JSON.stringify(contenido) !== JSON.stringify(publicado);
+  const respaldar = () => descargar(`soac-contenido-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(contenido, null, 2), 'application/json');
   const notificar = (t) => { setAviso(t); setTimeout(() => setAviso(''), 4000); };
 
   return (
@@ -187,7 +178,7 @@ export function PanelAdmin({ contenido, setContenido, completar, publicado, cerr
         <div>
           <strong>Panel de edición</strong>
           <span className={'estado-cambios' + (hayCambios ? ' pendiente' : '')}>
-            {hayCambios ? 'Cambios guardados en este navegador, sin publicar' : 'Sin cambios pendientes'}
+            {hayCambios ? 'Tienes cambios sin publicar' : 'Sin cambios pendientes'}
           </span>
         </div>
         <button type="button" className="icono" onClick={cerrar} title="Cerrar panel">×</button>
@@ -213,14 +204,14 @@ export function PanelAdmin({ contenido, setContenido, completar, publicado, cerr
       </div>
 
       <footer className="panel-pie">
-        <p className="nota">
-          Para que todos vean los cambios, descarga el sitio y sube el archivo <code>index.html</code> a tu hosting en lugar del anterior.
-        </p>
+        <Publicar hayCambios={hayCambios} publicacion={publicacion} publicar={publicar} respaldar={respaldar} usarReciente={usarReciente} />
+        <details className="panel-mas">
+        <summary>Más opciones</summary>
         <div className="panel-acciones">
-          <button type="button" className="boton" onClick={() => { descargar('index.html', sitioCompleto(contenido), 'text/html'); notificar('Sitio descargado. Súbelo a tu hosting para publicarlo.'); }}>
-            Descargar sitio para publicar
+          <button type="button" className="boton fantasma" onClick={() => descargar('index.html', armarSitio(contenido, leerSitio(document.documentElement.outerHTML)), 'text/html')}>
+            Descargar copia del sitio
           </button>
-          <button type="button" className="boton fantasma" onClick={() => descargar(`soac-contenido-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(contenido, null, 2), 'application/json')}>
+          <button type="button" className="boton fantasma" onClick={respaldar}>
             Respaldo (.json)
           </button>
           <label className="boton fantasma">
@@ -238,13 +229,62 @@ export function PanelAdmin({ contenido, setContenido, completar, publicado, cerr
             }} />
           </label>
           <button type="button" className="boton fantasma" disabled={!hayCambios} onClick={() => {
-            if (confirm('Se perderán los cambios que no hayas descargado. ¿Continuar?')) { setContenido(publicado); notificar('Volviste a la versión publicada.'); }
+            if (confirm('Se perderán los cambios que no has publicado. ¿Continuar?')) { setContenido(publicado); notificar('Volviste a la versión publicada.'); }
           }}>Descartar cambios</button>
           <button type="button" className="boton fantasma" onClick={salir}>Cerrar sesión</button>
         </div>
+        </details>
         {aviso && <p className="aviso-panel" role="status">{aviso}</p>}
       </footer>
     </aside>
+  );
+}
+
+// Botón de publicar y todo lo que puede pasar después: pedir la clave, avance, error o conflicto.
+function Publicar({ hayCambios, publicacion, publicar, respaldar, usarReciente }) {
+  const [pidiendo, setPidiendo] = useState(false);
+  const [clave, setClave] = useState('');
+  const [recordar, setRecordar] = useState(false);
+  const [conClave, setConClave] = useState(() => !!leerClave());
+  const { fase, texto, tipo } = publicacion;
+  const ocupado = fase === 'subiendo';
+  const pedirClave = pidiendo || (fase === 'error' && tipo === 'clave');
+
+  if (!window.isSecureContext) {
+    return <p className="nota">Para publicar, abre el sitio con <strong>https://</strong> al inicio de la dirección. Así tu clave viaja protegida.</p>;
+  }
+  if (fase === 'conflicto') {
+    return (
+      <div className="publicar" role="alert">
+        <p><strong>{texto}</strong> Puede que otra persona haya publicado. Si publicas lo tuyo, reemplazas esa versión completa.</p>
+        <button type="button" className="boton" onClick={() => { respaldar(); usarReciente(); }}>Descargar respaldo de lo mío y abrir la versión reciente</button>
+        <button type="button" className="boton fantasma" onClick={() => publicar(true)}>Publicar lo mío de todos modos</button>
+      </div>
+    );
+  }
+  return (
+    <div className="publicar">
+      {texto && <p className={fase === 'error' ? 'error' : 'aviso-panel'} role="status">{texto}</p>}
+      {pedirClave ? (
+        <form onSubmit={(e) => { e.preventDefault(); guardarClave(clave.trim(), recordar); setClave(''); setPidiendo(false); setConClave(true); publicar(); }}>
+          <div className="campo">
+            <label htmlFor="clave-publicar">Clave de publicación</label>
+            <input id="clave-publicar" type="password" autoComplete="off" autoFocus required value={clave} onChange={(e) => setClave(e.target.value)} placeholder="github_pat_…" />
+            <small>Te la da quien administra la cuenta de GitHub. Si eres tú, <a href={ENLACE_CLAVE} target="_blank" rel="noreferrer">créala aquí</a>: en “Repository access” elige solo soac-sitio.</small>
+          </div>
+          <label className="recordar"><input type="checkbox" checked={recordar} onChange={(e) => setRecordar(e.target.checked)} /> Recordarla en este equipo (solo si es tuyo)</label>
+          <button className="boton">Guardar clave y publicar</button>
+          {pidiendo && <button type="button" className="boton fantasma" onClick={() => setPidiendo(false)}>Cancelar</button>}
+        </form>
+      ) : (
+        <>
+          <button type="button" className="boton" disabled={!hayCambios || ocupado} onClick={() => (leerClave() ? publicar() : setPidiendo(true))}>
+            {ocupado ? 'Publicando…' : 'Publicar cambios'}
+          </button>
+          {conClave && !ocupado && <button type="button" className="enlace" onClick={() => { olvidarClave(); setConClave(false); }}>Olvidar la clave en este equipo</button>}
+        </>
+      )}
+    </div>
   );
 }
 
