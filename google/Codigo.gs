@@ -2,8 +2,8 @@
  * SOAC: conexión del sitio con Google.
  * Se pega en script.google.com con la cuenta de la SOAC. Los pasos están en el panel del sitio, sección "Google".
  *
- * - Los eventos del calendario "Eventos SOAC (sitio web)" se muestran en el sitio.
- * - Lo que la gente envía en los formularios se guarda en la hoja "SOAC - Registros".
+ * - La hoja "SOAC - Registros" es la base de datos: ahí llega lo que la gente envía en los formularios.
+ *   La gente solo escribe su nombre y correo; no necesita cuenta de Google.
  * - Los administradores y editores entran al panel con su cuenta de Google y publican desde aquí,
  *   sin tocar la clave de GitHub. Los permisos se revisan en este código, no en el navegador.
  */
@@ -11,18 +11,10 @@
 // Identificador de cliente de Google, para entrar al panel. El panel lo escribe solo al copiar el código.
 const CLIENTE_ID = '';
 
-// Ejecuta esta función una sola vez. Crea el calendario y la hoja, y te manda sus enlaces por correo.
+// Ejecuta esta función una sola vez. Crea la hoja y te manda su enlace por correo.
 // Si la ejecutas de nuevo no duplica nada.
 function instalar() {
   const p = PropertiesService.getScriptProperties();
-
-  let calendario = p.getProperty('calendario') && CalendarApp.getCalendarById(p.getProperty('calendario'));
-  if (!calendario) {
-    calendario = CalendarApp.createCalendar('Eventos SOAC (sitio web)', {
-      timeZone: ZONA, summary: 'Lo que se agrega aquí aparece en el sitio de la SOAC.',
-    });
-    p.setProperty('calendario', calendario.getId());
-  }
 
   let libro = p.getProperty('hoja') && SpreadsheetApp.openById(p.getProperty('hoja'));
   if (!libro) {
@@ -34,9 +26,8 @@ function instalar() {
   const vacia = libro.getSheets().find((h) => /^(Hoja|Sheet) ?1$/.test(h.getName()));
   if (vacia && vacia.getLastRow() === 0) libro.deleteSheet(vacia);
 
-  const texto = 'Hoja con los registros: ' + libro.getUrl() + '\n\nCalendario: https://calendar.google.com (se llama "'
-    + calendario.getName() + '")\n\nFalta un paso: Implementar > Nueva implementación. Sigue la guía del panel del sitio.';
-  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'SOAC: calendario y hoja de registros listos', texto);
+  const texto = 'Hoja con los registros: ' + libro.getUrl() + '\n\nFalta un paso: Implementar > Nueva implementación. Sigue la guía del panel del sitio.';
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'SOAC: hoja de registros lista', texto);
   console.log(texto);
 }
 
@@ -53,53 +44,25 @@ const FORMULARIOS = {
   mensajes: { hoja: 'Mensajes', columnas: [['asunto', 'Asunto'], ['nombre', 'Nombre'], ['correo', 'Correo'], ['articulo', 'Artículo'], ['mensaje', 'Mensaje']] },
 };
 
-// ---------- eventos ----------
+// ---------- consulta ----------
 
-// El sitio pide aquí los eventos. Nunca se envían los invitados ni los eventos marcados como privados.
+// Le dice al panel que la conexión funciona. Si además se pegó google/Calendario.gs, entrega sus eventos.
 function doGet() {
   try {
+    const p = PropertiesService.getScriptProperties();
+    if (!p.getProperty('hoja')) throw falla('Falta ejecutar la función "instalar" en Apps Script.');
+    if (typeof leerEventos !== 'function' || !p.getProperty('calendario')) return responder({ ok: true, calendario: false, eventos: [] });
     const cache = CacheService.getScriptCache();
-    const guardado = cache.get('eventos');
-    if (guardado) return ContentService.createTextOutput(guardado).setMimeType(ContentService.MimeType.JSON);
-    const texto = JSON.stringify({ ok: true, eventos: leerEventos() });
-    try { cache.put('eventos', texto, 300); } catch (e) { /* demasiado grande para guardarlo; se lee cada vez */ }
+    let texto = cache.get('eventos');
+    if (!texto) {
+      texto = JSON.stringify({ ok: true, calendario: true, eventos: leerEventos() });
+      try { cache.put('eventos', texto, 300); } catch (e) { /* demasiado grande para guardarlo; se lee cada vez */ }
+    }
     return ContentService.createTextOutput(texto).setMimeType(ContentService.MimeType.JSON);
   } catch (e) {
     console.error(e);
-    return responder({ ok: false, error: e.publico || 'No se pudo leer el calendario.' });
+    return responder({ ok: false, error: e.publico || 'No se pudo leer la conexión.' });
   }
-}
-
-function leerEventos() {
-  const id = PropertiesService.getScriptProperties().getProperty('calendario');
-  const calendario = id && CalendarApp.getCalendarById(id);
-  if (!calendario) throw falla('No se encontró el calendario. Ejecuta la función "instalar" en Apps Script.');
-  const dia = 24 * 60 * 60 * 1000, ahora = Date.now();
-  const privados = [CalendarApp.Visibility.PRIVATE, CalendarApp.Visibility.CONFIDENTIAL];
-  return calendario.getEvents(new Date(ahora - 730 * dia), new Date(ahora + 365 * dia))
-    .filter((e) => privados.indexOf(e.getVisibility()) < 0)
-    // De lo que se repite (juntas semanales, por ejemplo) solo interesa lo reciente.
-    .filter((e) => !e.isRecurringEvent() || e.getEndTime().getTime() > ahora - 60 * dia)
-    .slice(-400)
-    .map(resumir);
-}
-
-function resumir(e) {
-  const todoElDia = e.isAllDayEvent();
-  // Google entrega los días completos en la zona del script, y el final es la medianoche del día siguiente.
-  const zona = todoElDia ? Session.getScriptTimeZone() : ZONA;
-  const inicio = todoElDia ? e.getAllDayStartDate() : e.getStartTime();
-  const fin = todoElDia ? e.getAllDayEndDate() : e.getEndTime();
-  const ultimo = new Date(Math.max(inicio.getTime(), fin.getTime() - 1));
-  const fecha = Utilities.formatDate(inicio, zona, 'yyyy-MM-dd');
-  const fechaFin = Utilities.formatDate(ultimo, zona, 'yyyy-MM-dd');
-  return {
-    titulo: e.getTitle(), fecha: fecha, fechaFin: fechaFin === fecha ? '' : fechaFin,
-    hora: todoElDia ? '' : Utilities.formatDate(inicio, zona, 'HH:mm'),
-    horaFin: todoElDia ? '' : Utilities.formatDate(fin, zona, 'HH:mm'),
-    lugar: e.getLocation() || '', descripcion: (e.getDescription() || '').slice(0, MAX_TEXTO),
-    repite: e.isRecurringEvent(),
-  };
 }
 
 // ---------- formularios ----------

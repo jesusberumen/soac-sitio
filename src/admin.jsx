@@ -164,7 +164,7 @@ function EditorLista({ campos, nuevo, titulo, etiqueta, valor, cambiar, ordenar 
 
 // ---------- panel ----------
 
-export function PanelAdmin({ contenido, calendario, persona, setPersona, conGoogle, setContenido, completar, publicado, publicacion, publicar, usarReciente, cerrar, salir, seccionInicial }) {
+export function PanelAdmin({ contenido, estadoGoogle, persona, setPersona, conGoogle, setContenido, completar, publicado, publicacion, publicar, usarReciente, cerrar, salir, seccionInicial }) {
   const [elegida, setTab] = useState(seccionInicial || 'inicio');
   const [aviso, setAviso] = useState('');
   // Un editor no ve la conexión con Google. Aunque la cambiara, google/Codigo.gs ignora ese cambio.
@@ -197,7 +197,7 @@ export function PanelAdmin({ contenido, calendario, persona, setPersona, conGoog
       </nav>
 
       <div className="panel-cuerpo">
-        {tab === 'eventos' && calendario.fase === 'listo' && <p className="nota">Los eventos nuevos se agregan en Google Calendar. Aquí solo agrega los que lleven fotos, con el mismo nombre y fecha.</p>}
+        {tab === 'eventos' && contenido.google.calendario && <p className="nota">Los eventos nuevos se agregan en Google Calendar. Aquí solo agrega los que lleven fotos, con el mismo nombre y fecha.</p>}
         {contenido.encabezados[tab] && (
           <Campo key={'enc' + tab} campo={{ tipo: 'grupo', etiqueta: 'Encabezado de la página', campos: CAMPOS_ENCABEZADO }} valor={contenido.encabezados[tab]}
             cambiar={(v) => setContenido({ ...contenido, encabezados: { ...contenido.encabezados, [tab]: v } })} />
@@ -206,7 +206,7 @@ export function PanelAdmin({ contenido, calendario, persona, setPersona, conGoog
           ? <EditorLista campos={sec.campos} nuevo={sec.nuevo} titulo={sec.titulo} valor={valor} cambiar={cambiar} ordenar={sec.ordenar} />
           : sec.campos.filter((c) => c.clave !== 'claveAdmin' || !conGoogle).map((c) => <Campo key={tab + c.clave} campo={c} valor={valor[c.clave]}
             cambiar={(v) => cambiar({ ...valor, [c.clave]: v, ...(tab === 'google' && { acceso: false }) })} />)}
-        {tab === 'google' && <SeccionGoogle google={valor} cambiar={cambiar} calendario={calendario} persona={persona} setPersona={setPersona} />}
+        {tab === 'google' && <SeccionGoogle google={valor} cambiar={cambiar} estado={estadoGoogle} persona={persona} setPersona={setPersona} />}
         {tab === 'sitio' && !conGoogle && (
           <p className="nota">La contraseña solo evita que un visitante abra el panel por accidente. Cualquiera que lea el código del archivo puede verla, así que no reutilices una contraseña importante.</p>
         )}

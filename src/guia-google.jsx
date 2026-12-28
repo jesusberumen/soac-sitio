@@ -4,17 +4,16 @@ import CODIGO from '../google/Codigo.gs';
 import { BotonGoogle, esCliente, esConexion, guardarSesion, pedirAGoogle } from './google.jsx';
 import { ENLACE_CLAVE } from './publicar.js';
 
-function EstadoGoogle({ conexion, calendario }) {
-  if (!conexion?.trim()) return <p className="nota">Todavía no hay conexión. El sitio funciona igual: los eventos salen del panel y los formularios abren el correo del visitante.</p>;
+function EstadoGoogle({ conexion, estado }) {
+  if (!conexion?.trim()) return <p className="nota">Todavía no hay conexión. El sitio funciona igual, pero los formularios abren el correo del visitante y no se guardan en ningún lado.</p>;
   if (!esConexion(conexion)) return <p className="error" role="alert">Esa dirección no es la correcta. Debe empezar con https://script.google.com/ y terminar en /exec.</p>;
-  if (calendario.fase === 'cargando') return <p className="aviso-panel" role="status">Probando la conexión…</p>;
-  if (calendario.fase === 'error') return <p className="error" role="alert">{calendario.error || 'Google no respondió. Revisa que en “Quién tiene acceso” hayas elegido “Cualquier usuario”.'}</p>;
-  const n = calendario.eventos.length;
-  return <p className="aviso-panel" role="status">Conectado. {n === 0 ? 'El calendario todavía no tiene eventos.' : n === 1 ? 'Se leyó 1 evento del calendario.' : `Se leyeron ${n} eventos del calendario.`}</p>;
+  if (estado.fase === 'cargando') return <p className="aviso-panel" role="status">Probando la conexión…</p>;
+  if (estado.fase === 'error') return <p className="error" role="alert">{estado.error || 'Google no respondió. Revisa que en “Quién tiene acceso” hayas elegido “Cualquier usuario”.'}</p>;
+  return <p className="aviso-panel" role="status">Conectado. Los registros se guardan en la hoja “SOAC - Registros”.</p>;
 }
 
-export function SeccionGoogle({ google, cambiar, calendario, persona, setPersona }) {
-  const conectado = calendario.fase === 'listo';
+export function SeccionGoogle({ google, cambiar, estado, persona, setPersona }) {
+  const conectado = estado.fase === 'listo';
   const [aviso, setAviso] = useState('');
   const vencida = (e) => { if (e.tipo === 'sesion') { guardarSesion(null); setPersona(null); } };
   const probado = (p) => {
@@ -25,7 +24,7 @@ export function SeccionGoogle({ google, cambiar, calendario, persona, setPersona
   };
   return (
     <>
-      <EstadoGoogle conexion={google.conexion} calendario={calendario} />
+      <EstadoGoogle conexion={google.conexion} estado={estado} />
       {conectado && (
         <fieldset className="campo lista">
           <legend>Quién puede editar</legend>
@@ -37,6 +36,9 @@ export function SeccionGoogle({ google, cambiar, calendario, persona, setPersona
                 {aviso && <p className="error" role="alert">{aviso}</p>}
               </>}
         </fieldset>
+      )}
+      {(estado.disponible || google.calendario) && (
+        <label className="recordar"><input type="checkbox" checked={!!google.calendario} onChange={(e) => cambiar({ ...google, calendario: e.target.checked })} /> Mostrar también los eventos de Google Calendar</label>
       )}
       <Guia key={String(conectado)} conectado={conectado} clienteId={google.clienteId} />
     </>
@@ -119,7 +121,7 @@ function Guia({ conectado, clienteId }) {
           <li>En “Clientes” crea uno de tipo “Aplicación web”. En “Orígenes autorizados de JavaScript” agrega <strong>https://soac.mx</strong> y <strong>https://www.soac.mx</strong>.</li>
           <li>Copia el identificador de cliente, que termina en .apps.googleusercontent.com, y pégalo arriba.</li>
         </ol>
-        <h4>Segunda parte: calendario, hoja y permisos</h4>
+        <h4>Segunda parte: base de datos y permisos</h4>
         <ol>
           <li>Copia este código. {listo ? 'Ya incluye tu identificador.' : <strong>Antes pega arriba el identificador de cliente, para que el código lo incluya.</strong>}
             <textarea ref={caja} readOnly rows="4" value={codigo} aria-label="Código para Apps Script" />
@@ -127,7 +129,7 @@ function Guia({ conectado, clienteId }) {
           </li>
           <li>Abre {externo('https://script.google.com/create', 'un proyecto nuevo de Apps Script')}, borra lo que trae, pega el código y guarda.</li>
           <li>Arriba, junto a “Ejecutar”, elige <strong>instalar</strong> y pulsa Ejecutar. Google pedirá permiso y avisará que no verificó la aplicación: es tu propio código. Entra a “Configuración avanzada”, luego “Ir a…”, y permite el acceso.</li>
-          <li>Te llegará un correo con el enlace de la hoja. El calendario “Eventos SOAC (sitio web)” ya estará en Google Calendar.</li>
+          <li>Te llegará un correo con el enlace de la hoja “SOAC - Registros”. Esa hoja es la base de datos del sitio.</li>
           <li>Pulsa Implementar, “Nueva implementación”, y en el engrane elige “Aplicación web”. En “Ejecutar como” deja tu cuenta y en “Quién tiene acceso” elige <strong>Cualquier usuario</strong> (no la opción que pide cuenta de Google). Pulsa Implementar.</li>
           <li>Copia la dirección de la aplicación web, que termina en /exec, y pégala arriba.</li>
         </ol>
@@ -141,13 +143,10 @@ function Guia({ conectado, clienteId }) {
       <details className="guia" open={conectado}>
         <summary>Uso diario</summary>
         <ul>
-          <li><strong>Agregar un evento:</strong> créalo en Google Calendar y elige el calendario “Eventos SOAC (sitio web)”. Aparece en el sitio en unos cinco minutos.</li>
-          <li><strong>Invitar personas:</strong> agrégalas como invitados del evento. Google les manda la invitación. El sitio nunca muestra la lista de invitados.</li>
-          <li><strong>Recibir registros:</strong> escribe en la descripción una línea que diga <em>Registro: abierto</em>. Si usas otro formulario, escribe <em>Registro:</em> y su enlace.</li>
-          <li><strong>Lo que no debe verse:</strong> en ese calendario todo es público, salvo los eventos con visibilidad “Privado”.</li>
-          <li><strong>Fotos de un evento:</strong> agrégalo en la sección Eventos de este panel con el mismo nombre y fecha, y sube ahí las fotos.</li>
+          <li><strong>Agregar un evento:</strong> hazlo en la sección Eventos de este panel y publica.</li>
+          <li><strong>Recibir registros a un evento:</strong> en ese evento elige “Abierto” en “Registro en el sitio”. La gente se anota con su nombre y correo, sin cuenta de Google.</li>
           <li><strong>Ver registros:</strong> están en la hoja “SOAC - Registros”, con una pestaña por formulario. No cambies los títulos de las columnas; puedes agregar otras.</li>
-          <li><strong>Calendario y hoja para otras personas:</strong> compártelos desde Google. El acceso a este panel es aparte.</li>
+          <li><strong>Compartir la hoja:</strong> hazlo desde Google. Quien la abra verá datos personales. El acceso a este panel es aparte.</li>
         </ul>
       </details>
     </>

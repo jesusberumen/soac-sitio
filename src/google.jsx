@@ -1,5 +1,5 @@
-// Conexión con la cuenta de Google de la SOAC (google/Codigo.gs): lee los eventos del calendario
-// y manda los formularios a la hoja de registros.
+// Conexión con la cuenta de Google de la SOAC (google/Codigo.gs): manda los formularios
+// a la hoja de registros, maneja el acceso de administradores y editores y, si se activa, lee un calendario.
 import { useState, useEffect, useRef } from 'react';
 
 export const esConexion = (u) => /^https:\/\/script\.google\.com\/(a\/(macros\/)?[\w.-]+\/)?(macros\/)?s\/[\w-]+\/exec$/.test((u || '').trim());
@@ -20,7 +20,7 @@ export function leerEvento(e) {
   const abierto = !!linea && !enlace && /^(abierto|s[ií])\b/i.test(linea[1]);
   const quitar = enlace || abierto;
   return {
-    ...e, tipo: '', imagen: '', credito: '', fotos: [], enlace: enlace || '', registro: abierto,
+    ...e, tipo: '', imagen: '', credito: '', fotos: [], enlace: enlace || '', registro: abierto ? 'Abierto' : 'Cerrado',
     descripcion: (quitar ? texto.replace(linea[0], '') : texto).replace(/\n{3,}/g, '\n\n').trim(),
   };
 }
@@ -40,9 +40,10 @@ export function unirEventos(panel, calendario) {
   return [...unidos, ...calendario.filter((g) => !usados.has(g))];
 }
 
-// fase: 'sin' (no hay conexión), 'cargando', 'listo' o 'error'.
-export function useCalendario(conexion) {
-  const url = (conexion || '').trim();
+// Estado de la conexión. Solo consulta a Google si hace falta: con el calendario activo, o para el panel.
+// fase: 'sin' (no hay conexión), 'cargando', 'listo' o 'error'. disponible: hay un calendario que se puede activar.
+export function useConexion(conexion, activa) {
+  const url = activa ? (conexion || '').trim() : '';
   const [estado, setEstado] = useState({ fase: esConexion(url) ? 'cargando' : 'sin', eventos: [] });
   useEffect(() => {
     if (!esConexion(url)) { setEstado({ fase: 'sin', eventos: [] }); return; }
@@ -53,7 +54,7 @@ export function useCalendario(conexion) {
     fetch(url, { signal: corte.signal }).then((r) => r.json()).then((d) => {
       if (!d.ok) throw Object.assign(new Error(), { publico: d.error });
       const eventos = d.eventos.map(leerEvento);
-      if (vigente) setEstado({ fase: 'listo', eventos });
+      if (vigente) setEstado({ fase: 'listo', eventos, disponible: !!d.calendario });
     }).catch((e) => { if (vigente) setEstado({ fase: 'error', eventos: [], error: e.publico }); }).finally(() => clearTimeout(reloj));
     return () => { vigente = false; clearTimeout(reloj); corte.abort(); };
   }, [url]);

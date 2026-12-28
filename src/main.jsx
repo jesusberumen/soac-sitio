@@ -4,7 +4,7 @@ import { Inicio, Nosotros, Proyectos, Eventos, Comunidad, Registro, Alianzas, Ga
 import { PanelAdmin, Acceso } from './admin.jsx';
 import { Logotipo } from './piezas.jsx';
 import { SECCIONES } from './esquema.js';
-import { esConexion, enviarAGoogle, guardarSesion, leerSesion, pedirAGoogle, unirEventos, usaAcceso, useCalendario } from './google.jsx';
+import { esConexion, enviarAGoogle, guardarSesion, leerSesion, pedirAGoogle, unirEventos, usaAcceso, useConexion } from './google.jsx';
 import { huella, publicar, publicarConGoogle, esperarEnLinea, leerClave, olvidarClave } from './publicar.js';
 
 // El contenido publicado viaja dentro del mismo index.html.
@@ -18,6 +18,7 @@ const CLAVE_BASE = 'soac-base';
 const CLAVE_EN_CAMINO = 'soac-en-camino';
 // Si el sitio publicado ya usa cuentas de Google, la contraseña deja de servir.
 const CON_GOOGLE = usaAcceso(PUBLICADO.google);
+const SIN_CALENDARIO = { fase: 'sin', eventos: [] };
 const NOMBRES = { ...Object.fromEntries(SECCIONES.map((x) => [x.clave, x.nombre])), encabezados: 'Encabezados' };
 
 function borrarBorrador() { [CLAVE_BORRADOR, CLAVE_BASE, CLAVE_EN_CAMINO].forEach((k) => localStorage.removeItem(k)); }
@@ -69,8 +70,10 @@ function App() {
   const vigente = useRef(contenido); vigente.current = contenido;
   const [panel, setPanel] = useState(false);
   const [menu, setMenu] = useState(false);
-  const calendario = useCalendario(contenido.google.conexion);
-  // Lo que ven las páginas: el contenido del panel más los eventos de Google Calendar.
+  const conCalendario = !!contenido.google.calendario;
+  const estadoGoogle = useConexion(contenido.google.conexion, conCalendario || admin);
+  // Lo que ven las páginas: los eventos del panel y, solo si se activó, los de Google Calendar.
+  const calendario = conCalendario ? estadoGoogle : SIN_CALENDARIO;
   const visible = useMemo(() => ({ ...contenido, eventos: unirEventos(contenido.eventos, calendario.eventos) }), [contenido, calendario]);
 
   useEffect(() => {
@@ -209,7 +212,7 @@ function App() {
       <PiePagina c={contenido} rutas={RUTAS} />
 
       {admin && panel && (
-        <PanelAdmin key={seccion} persona={persona} setPersona={setPersona} conGoogle={CON_GOOGLE} contenido={contenido} calendario={calendario} setContenido={setContenido} completar={completar} publicado={referencia}
+        <PanelAdmin key={seccion} persona={persona} setPersona={setPersona} conGoogle={CON_GOOGLE} contenido={contenido} estadoGoogle={estadoGoogle} setContenido={setContenido} completar={completar} publicado={referencia}
           publicacion={publicacion} publicar={publicarCambios} usarReciente={usarReciente}
           cerrar={() => setPanel(false)} salir={salir} seccionInicial={seccion} />
       )}

@@ -279,8 +279,8 @@ textarea { resize: vertical; }
 .publicar, .publicar form { display: grid; gap: .6rem; }
 .publicar p { margin: 0; font-size: .88rem; }
 .publicar .boton { justify-content: center; padding: .8rem; }
-.publicar input[type=checkbox] { width: auto; }
-.publicar .recordar { display: flex; gap: .5rem; align-items: center; font-size: .85rem; }
+.recordar input[type=checkbox] { width: auto; }
+.recordar { display: flex; gap: .5rem; align-items: center; font-size: .85rem; }
 .publicar .enlace { justify-self: start; background: none; border: 0; padding: 0; font: inherit; font-size: .82rem; text-decoration: underline; cursor: pointer; }
 .panel-mas { margin-top: .9rem; }
 .panel-mas summary { cursor: pointer; font-size: .85rem; }

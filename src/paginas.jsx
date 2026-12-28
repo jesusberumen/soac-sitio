@@ -248,6 +248,7 @@ function EventoRealizado({ e, admin }) {
   );
 }
 
+const seRegistra = (e) => e.registro === 'Abierto' && !e.enlace;
 const horario = (e) => e.hora && (e.horaFin > e.hora && !e.fechaFin ? `${e.hora} a ${e.horaFin} h` : `${e.hora} h`);
 
 export function Eventos({ c, admin, enviar, calendario }) {
@@ -308,11 +309,11 @@ export function Eventos({ c, admin, enviar, calendario }) {
                     {ultimoDia(e) >= hoy && (
                       <div className="evento-acciones">
                         {e.enlace && <a href={e.enlace} target="_blank" rel="noopener">Registrarme</a>}
-                        {e.registro && registro !== clave && <button type="button" className="boton chico" onClick={() => setRegistro(clave)}>Registrarme</button>}
+                        {seRegistra(e) && registro !== clave && <button type="button" className="boton chico" onClick={() => setRegistro(clave)}>Registrarme</button>}
                         <button type="button" className="boton-texto" onClick={() => descargarICS(e, c.sitio)}>Añadir a mi calendario</button>
                       </div>
                     )}
-                    {e.registro && registro === clave && ultimoDia(e) >= hoy && (
+                    {seRegistra(e) && registro === clave && ultimoDia(e) >= hoy && (
                       <div className="evento-registro">
                         <Formulario enviar={enviar} asunto={`Registro a ${e.titulo}`} formulario="eventos" extra={{ evento: e.titulo, fecha_evento: e.fecha }}
                           boton="Enviar registro" exito="Gracias. Recibimos tu registro para este evento." campos={[

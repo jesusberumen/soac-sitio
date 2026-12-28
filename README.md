@@ -12,6 +12,8 @@
 
 Si otra persona publicó mientras editabas, el panel se detiene y te deja elegir entre abrir su versión (descarga antes un respaldo de la tuya) o publicar la tuya encima.
 
+Opcional, apagado: `google/Calendario.gs` muestra también los eventos de un calendario de Google. Se agrega al mismo proyecto de Apps Script, se ejecuta `conectarCalendario`, se publica una versión nueva y se activa la casilla en el panel. Una línea "Registro: abierto" en la descripción del evento abre el registro.
+
 ## Administradores y editores
 
 Con el acceso de Google activo, un administrador da de alta o de baja a las personas en el panel, sección Google. Un editor cambia contenido y publica; no puede ver ni cambiar los accesos, la conexión ni la clave. La cuenta que instaló el código siempre es administradora.
@@ -35,13 +37,19 @@ Cada publicación es un commit: para volver atrás, revierte ese commit en GitHu
 
 En "Más opciones", "Respaldo (.json)" guarda una copia del contenido; "Cargar respaldo" la restaura en cualquier computadora.
 
-## Conexión con Google (eventos y registros)
+## Conexión con Google (base de datos y accesos)
 
-Con la cuenta de Google de la SOAC conectada, los eventos se crean en Google Calendar y los formularios llegan a una hoja de cálculo. Los pasos para conectar y el uso diario están en el panel, sección Google. Sin conexión, el sitio funciona con los eventos del panel y el correo.
+El sitio no tiene servidor ni base de datos propia. Con la cuenta de Google de la SOAC conectada:
+
+- La hoja de cálculo "SOAC - Registros" es la base de datos: una pestaña para miembros, otra para alianzas, registros a eventos y mensajes. El público solo escribe su nombre y correo; no necesita cuenta de Google.
+- Los administradores y editores entran al panel con su cuenta de Google.
+- Los eventos y el resto del contenido se editan en el panel y se guardan en `src/contenido.json`.
+
+Los pasos para conectar y el uso diario están en el panel, sección Google. Sin conexión, los formularios abren el correo del visitante.
 
 - El código que corre en Google es `google/Codigo.gs`. El panel muestra ese mismo archivo para copiarlo.
 - Si se cambia ese archivo, hay que pegarlo de nuevo en Apps Script y entrar a Implementar > Administrar implementaciones > Editar > Nueva versión. Así se conserva la dirección.
-- La dirección que termina en /exec es pública. Solo permite leer los eventos no privados del calendario del sitio y agregar filas; no da acceso a la hoja ni a los invitados. Publicar y cambiar accesos exige una sesión de Google autorizada.
+- La dirección que termina en /exec es pública. Sin sesión solo permite agregar filas; no deja leer la hoja. Publicar y cambiar accesos exige una sesión de Google autorizada.
 - Límites de una cuenta gratuita: unos 100 avisos por correo al día. Si se acaban, los registros se siguen guardando en la hoja.
 
 ## Formularios sin Google
@@ -79,7 +87,7 @@ Las páginas de Inicio, Comunidad y Galería muestran hasta cuatro publicaciones
 
 - `src/contenido.json`: contenido publicado. El panel lo actualiza junto con `index.html`, así que haz `git pull` antes de cambiar algo y vuelve a compilar.
 - `src/publicar.js`: guarda los cambios del panel en GitHub. Si cambia el dueño o el nombre del repositorio, se ajusta ahí.
-- `src/google.jsx`: lee el calendario, lo une con los eventos del panel, envía los formularios y muestra el botón de Google.
+- `src/google.jsx`: envía los formularios, muestra el botón de Google y, si se activa, une los eventos del calendario con los del panel.
 - `google/Codigo.gs` repite `huella()` de `src/publicar.js` y el encabezado de `src/plantilla.js`: si cambias uno, cambia el otro.
 - `src/esquema.js`: qué campos ve el admin en cada sección. Un campo nuevo se agrega ahí y se usa en `src/paginas.jsx`.
 - `src/vectores.jsx`: dibujos SVG (perfil NACA 2412 calculado, avión en planta, turbofán, rosa de rumbos).

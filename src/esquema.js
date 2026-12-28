@@ -60,10 +60,11 @@ export const SECCIONES = [
   {
     clave: 'eventos', nombre: 'Eventos', esLista: true, ordenar: (a, b) => (b.fecha || '').localeCompare(a.fecha || ''),
     campos: [texto('titulo', 'Nombre del evento'), fecha('fecha', 'Fecha'), fecha('fechaFin', 'Último día (solo si dura más de uno)'), { clave: 'hora', etiqueta: 'Hora', tipo: 'hora' }, texto('lugar', 'Lugar'),
-      opciones('tipo', 'Tipo', TIPOS_EVENTO), parrafo('descripcion', 'Descripción'), texto('enlace', 'Enlace de registro (opcional)', { tipoInput: 'url' }),
+      opciones('tipo', 'Tipo', TIPOS_EVENTO), parrafo('descripcion', 'Descripción'), opciones('registro', 'Registro en el sitio (la gente se anota con su nombre y correo)', ['Cerrado', 'Abierto']),
+      texto('enlace', 'Enlace de registro externo (solo si usas otra página)', { tipoInput: 'url' }),
       imagen('imagen', 'Foto principal'), credito,
       lista('fotos', 'Galería del evento', [imagen('imagen', 'Foto'), texto('pie', 'Pie de foto')], { imagen: '', pie: '' }, { titulo: (f) => f.pie || 'Foto sin pie' })],
-    nuevo: { titulo: 'Evento nuevo', fecha: new Date().toISOString().slice(0, 10), fechaFin: '', hora: '', lugar: '', tipo: 'Conferencia', descripcion: '', enlace: '', imagen: '', credito: '', fotos: [] },
+    nuevo: { titulo: 'Evento nuevo', fecha: new Date().toISOString().slice(0, 10), fechaFin: '', hora: '', lugar: '', tipo: 'Conferencia', descripcion: '', registro: 'Cerrado', enlace: '', imagen: '', credito: '', fotos: [] },
     titulo: (e) => `${e.fecha} · ${e.titulo}`,
   },
   {
