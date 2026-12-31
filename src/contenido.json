@@ -826,7 +826,7 @@
   "alianzas": {
     "titulo": "¿Eres una empresa o institución?",
     "texto": "Estamos construyendo puentes para fortalecer el sector aeronáutico y aeroespacial con empresas, instituciones y gobierno y nos encantaría sumar tu visión. Si te interesa colaborar en eventos, vincular tu marca con nuestra comunidad, acercarte al talento en formación o explorar cualquier proyecto en conjunto, conversemos.",
-    "foto": "fotos/a1cbd6c0b62db8f4-3840x2560.webp",
+    "foto": "fotos/55e1c96951607541-3840x1797.webp",
     "ofrecemos": [
       {
         "titulo": "Vinculación con el talento",
@@ -859,7 +859,7 @@
     ],
     "encuadre": {
       "x": 50,
-      "y": 56,
+      "y": 55,
       "zoom": 1
     }
   },
