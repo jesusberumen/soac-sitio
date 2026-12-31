@@ -240,11 +240,11 @@
       "estado": "Propuesta",
       "resumen": "> Proyecto de ingeniería aeroespacial y visión artificial enfocado en el desarrollo de un UAV híbrido VTOL de respuesta rápida (hasta 150 km/h) para inspección ciudadana, verificación de incidentes y seguimiento autónomo de vehículos y transeúntes. Diseñado para operar desde redes modulares de despliegue automatizado con cobertura traslapada, el sistema integra un gimbal estabilizado EO/IR con telémetro láser y cómputo en el borde para entregar telemetría georreferenciada, re-identificación persistente tras oclusiones y video cifrado en tiempo real a centros de despacho, reduciendo falsas alarmas, tiempos de reacción y exposición de unidades en tierra en distintos entornos municipales, estatales e internacionales.",
       "lider": "David Emmanuel Rubio Alcalá.",
-      "imagen": "fotos/dd91dcbdf3b750c1-1344x756.webp",
+      "imagen": "fotos/dc787c5e743bed56-1024x1024.webp",
       "credito": "",
       "encuadre": {
-        "x": 20,
-        "y": 50,
+        "x": 50,
+        "y": 91,
         "zoom": 1
       }
     },
@@ -257,7 +257,7 @@
       "imagen": "fotos/40060973d84823f7-1344x756.webp",
       "credito": "",
       "encuadre": {
-        "x": 28,
+        "x": 31,
         "y": 50,
         "zoom": 1
       }
@@ -295,6 +295,24 @@
           }
         },
         {
+          "imagen": "fotos/6f22a5e00893da98-3840x2160.jpg",
+          "pie": "",
+          "encuadre": {
+            "x": 36,
+            "y": 50,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/3f48dfeadd12c092-2880x3840.jpg",
+          "pie": "",
+          "encuadre": {
+            "x": 50,
+            "y": 69,
+            "zoom": 1
+          }
+        },
+        {
           "imagen": "fotos/29de53e164d03e25-1280x960.webp",
           "pie": "",
           "encuadre": {
@@ -313,10 +331,73 @@
           }
         },
         {
+          "imagen": "fotos/ae938f02bd9b3e32-2880x3840.jpg",
+          "pie": "",
+          "encuadre": {
+            "x": 50,
+            "y": 100,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/ce7cd962f8d707ce-2880x3840.jpg",
+          "pie": "",
+          "encuadre": {
+            "x": 50,
+            "y": 100,
+            "zoom": 1
+          }
+        },
+        {
           "imagen": "fotos/34c6d0506d10465c-1280x960.webp",
           "pie": "",
           "encuadre": {
             "x": 24,
+            "y": 50,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/26e4db1652ee59ca-2880x3840.jpg",
+          "pie": "",
+          "encuadre": {
+            "x": 50,
+            "y": 100,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/1d0815bdc7d5298d-1242x2208.jpg",
+          "pie": "",
+          "encuadre": {
+            "x": 50,
+            "y": 56,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/d0104f11eeeedd79-2160x3840.jpg",
+          "pie": "",
+          "encuadre": {
+            "x": 50,
+            "y": 50,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/c3d51258ac85b5e0-3840x2160.jpg",
+          "pie": "",
+          "encuadre": {
+            "x": 38,
+            "y": 50,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/792db44efe3df1a6-3213x3213.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 50,
             "y": 50,
             "zoom": 1
           }
@@ -327,15 +408,6 @@
           "encuadre": {
             "x": 50,
             "y": 70,
-            "zoom": 1
-          }
-        },
-        {
-          "imagen": "fotos/792db44efe3df1a6-3213x3213.webp",
-          "pie": "",
-          "encuadre": {
-            "x": 50,
-            "y": 50,
             "zoom": 1
           }
         },
@@ -385,6 +457,15 @@
           }
         },
         {
+          "imagen": "fotos/67f062d15939d5c1-1200x1600.jpg",
+          "pie": "",
+          "encuadre": {
+            "x": 100,
+            "y": 64,
+            "zoom": 1.2
+          }
+        },
+        {
           "imagen": "fotos/17a2873ab8afcbce-1280x720.webp",
           "pie": "",
           "encuadre": {
@@ -392,46 +473,6 @@
             "y": 50,
             "zoom": 1
           }
-        },
-        {
-          "imagen": "fotos/6f22a5e00893da98-3840x2160.jpg",
-          "pie": ""
-        },
-        {
-          "imagen": "fotos/26e4db1652ee59ca-2880x3840.jpg",
-          "pie": ""
-        },
-        {
-          "imagen": "fotos/3f48dfeadd12c092-2880x3840.jpg",
-          "pie": ""
-        },
-        {
-          "imagen": "fotos/67f062d15939d5c1-1200x1600.jpg",
-          "pie": ""
-        },
-        {
-          "imagen": "fotos/d0104f11eeeedd79-2160x3840.jpg",
-          "pie": ""
-        },
-        {
-          "imagen": "fotos/1d0815bdc7d5298d-1242x2208.jpg",
-          "pie": ""
-        },
-        {
-          "imagen": "fotos/ddc7d59bd2cf3867-900x1600.jpg",
-          "pie": ""
-        },
-        {
-          "imagen": "fotos/ae938f02bd9b3e32-2880x3840.jpg",
-          "pie": ""
-        },
-        {
-          "imagen": "fotos/c3d51258ac85b5e0-3840x2160.jpg",
-          "pie": ""
-        },
-        {
-          "imagen": "fotos/ce7cd962f8d707ce-2880x3840.jpg",
-          "pie": ""
         }
       ],
       "encuadre": {
