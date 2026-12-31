@@ -5,7 +5,7 @@
 ## Cómo se edita (sin tocar código)
 
 1. Abre el sitio y entra a `#/admin` (hay un enlace "Admin" en el pie de página).
-2. Escribe la contraseña. La inicial es `soac2026`; cámbiala en Ajustes.
+2. Escribe la contraseña. Se cambia en Ajustes.
 3. Haz clic en un texto para escribir, o en una foto para cambiarla. También puedes soltar una foto encima.
 4. Pasa el mouse sobre un elemento para ver sus controles: los puntos lo arrastran a otro lugar, las líneas abren sus detalles (fechas, estados, enlaces) y el bote lo quita. Las secciones completas se mueven, se ocultan o se agregan igual.
 5. "Ver en celular" muestra cómo queda antes de publicar. "Deshacer" regresa cualquier cambio.
@@ -13,7 +13,7 @@
 
 Lo que no has publicado se guarda en ese navegador. La letra, los tamaños y los márgenes no se tocan al editar, así que la página no se puede descuadrar. Los tres colores se cambian en Ajustes.
 
-Si otra persona publicó mientras editabas, la publicación se detiene y te deja elegir entre abrir su versión (descarga antes un respaldo de la tuya) o publicar la tuya encima.
+Si otra persona publicó mientras editabas, sus cambios y los tuyos se juntan solos. Solo si las dos cambiaron lo mismo, como un mismo título, verás las dos versiones para elegir cuál se queda.
 
 ## Clave de publicación
 

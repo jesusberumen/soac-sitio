@@ -57,7 +57,12 @@ function FotoEditable({ ruta, clave, src, dueno, sinQuitar, className, resto }) 
   const zona = {
     onDragOver: (e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setEncima(true); } },
     onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setEncima(false); },
-    onDrop: (e) => { e.preventDefault(); setEncima(false); usar(e.dataTransfer.files[0]); },
+    onDrop: (e) => {
+      e.preventDefault(); setEncima(false);
+      const { files } = e.dataTransfer;
+      if (files.length > 1) ed.avisar(sinQuitar ? 'Para agregar varias fotos, suéltalas en el botón de agregar que está debajo.' : 'Aquí va una sola foto. Suelta solo la que quieras usar.', { error: true });
+      else usar(files[0]);
+    },
   };
   const mensaje = preparando ? 'Preparando la foto…' : encima ? 'Suéltala aquí' : null;
   return (
@@ -66,7 +71,7 @@ function FotoEditable({ ruta, clave, src, dueno, sinQuitar, className, resto }) 
       {src
         ? (
           <>
-            <Imagen src={src} encuadre={dueno.encuadre} {...resto} loading={undefined} onClick={elegir} />
+            <Imagen src={src} encuadre={dueno.encuadre} {...resto} loading={undefined} draggable={false} onClick={elegir} />
             {!mensaje && (
               <span className="ed-foto-botones">
                 <button type="button" onClick={elegir}><Icono nombre="foto" />Cambiar</button>

@@ -25,7 +25,7 @@ export function Dialogo({ titulo, cerrar, ancho = 480, children }) {
   return (
     <dialog ref={caja} className="ed-dialogo" aria-labelledby={id} style={{ '--ed-ancho': `${ancho}px` }}
       // Elegir archivo y cancelar también emite "cancel" y sube hasta aquí: solo cuenta el de la ventana.
-      onCancel={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); cerrar(); } }}
+      onCancel={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); document.activeElement.blur(); cerrar(); } }} // el campo en uso termina de guardarse
       onClose={(e) => { if (e.target === e.currentTarget && abierto.current) cerrar(); }}
       // Se cierra solo si el clic empezó en el fondo, no al soltar ahí un texto que se estaba seleccionando.
       onPointerDown={(e) => { enFondo.current = e.target === e.currentTarget; }}

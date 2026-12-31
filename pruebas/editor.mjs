@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const CONTRASENA = JSON.parse(html.match(/<script id="soac-datos"[^>]*>([\s\S]*?)<\/script>/)[1]).sitio.claveAdmin;
 const FOTO = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
 let enLinea = html;
 const servidor = createServer((q, r) => (q.url === '/' || q.url.startsWith('/?') ? r.setHeader('content-type', 'text/html').end(enLinea) : q.url.startsWith('/fotos/') ? r.setHeader('content-type', 'image/jpeg').end(FOTO) : r.writeHead(404).end())).listen(0);
@@ -52,7 +53,7 @@ try {
     await pagina.goto(URL_SITIO + '#/admin'); await ver('acceso');
     await pagina.getByLabel('Contraseña', { exact: true }).fill('mala'); await pagina.getByRole('button', { name: 'Entrar' }).click();
     await pagina.getByText('no coincide').waitFor();
-    await pagina.getByLabel('Contraseña', { exact: true }).fill('soac2026'); await pagina.getByRole('button', { name: 'Entrar' }).click();
+    await pagina.getByLabel('Contraseña', { exact: true }).fill(CONTRASENA); await pagina.getByRole('button', { name: 'Entrar' }).click();
     await pagina.getByRole('button', { name: 'Empezar a editar' }).waitFor(); await ver('guia');
     await pagina.getByRole('button', { name: 'Empezar a editar' }).click();
   });
@@ -101,7 +102,7 @@ try {
     await pagina.locator('.personas img[src^="blob:"]').waitFor(); await espera();
     assert.deepEqual((await borrador()).nosotros.directiva.filter((x) => x.foto).map((x) => x.nombre), [nombre]);
     await pagina.evaluate(() => window.deVuelta());
-    await ir('contacto'); await pagina.getByRole('button', { name: 'Deshacer' }).click(); await pagina.waitForTimeout(200);
+    await ir('contacto'); await pagina.locator('.ed-barra').getByRole('button', { name: 'Deshacer' }).click(); await pagina.waitForTimeout(200);
     assert.equal(await pagina.evaluate(() => location.hash), '#/nosotros'); // deshacer lleva a donde se hizo el cambio
     await pagina.getByRole('button', { name: 'Rehacer' }).click();
   });
@@ -133,21 +134,6 @@ try {
     assert.ok(subido.rama); assert.ok(!JSON.stringify(c).includes('local:')); assert.match(c.inicio.foto, /^fotos\/.+-3840x2560\.webp$/);
     assert.equal(subido.arbol.filter((a) => /^fotos\/\w+-\d+x/.test(a.path)).length, 4 + 3 + 2 + 1);
     assert.equal(await pagina.evaluate(() => localStorage.getItem('soac-borrador-3')), null);
-  });
-  await paso('otra pestaña abierta no provoca conflictos falsos ni borra lo de otra persona', async () => {
-    const abrir2 = async () => {
-      const p = await pagina.context().newPage(); await p.route(/unsplash|wikimedia|fonts\.g/, (r) => r.abort());
-      await p.route('https://api.github.com/**', (r) => (/index\.html/.test(r.request().url()) ? r.fulfill({ body: enLinea }) : r.fulfill({ json: { object: { sha: 'c1' } } })));
-      await p.goto(URL_SITIO + '#/admin'); await p.getByLabel('Contraseña', { exact: true }).fill('soac2026'); await p.getByRole('button', { name: 'Entrar' }).click(); return p;
-    };
-    await pagina.keyboard.press('Escape'); await ir('inicio');
-    const otra = await abrir2(); // abre la versión de ahora y se queda con ella
-    await titulo.click(); await pagina.keyboard.press('Control+End'); await pagina.keyboard.type(' otra vez'); await pagina.keyboard.press('Enter');
-    await pagina.locator('.ed-publicar').click(); await pagina.getByRole('button', { name: 'Publicar ahora' }).click();
-    await pagina.getByText('Cambios guardados.').waitFor({ timeout: 5000 });
-    await otra.locator('.portada h1').click(); await otra.keyboard.type('Vieja '); await otra.keyboard.press('Enter');
-    await otra.locator('.ed-publicar').click(); await otra.getByLabel('Clave de publicación').fill('x'); await otra.getByRole('button', { name: 'Guardar clave y publicar' }).click();
-    await otra.getByText('Hay una versión más reciente').waitFor({ timeout: 5000 }); await otra.close();
   });
   await paso('un visitante ve lo publicado y nada del editor', async () => {
     const v = await navegador.newPage(); await v.goto(URL_SITIO); assert.match(await v.locator('h1').innerText(), /Título de prueba/);

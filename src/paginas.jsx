@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Logotipo, Foto, Encabezado, Puntos, Visor, Instagram, Formulario } from './piezas.jsx';
 import { idDe, useSitio } from './editor/contexto.js';
 import { Texto, Enlace, Dato, Lista, Elemento, Secciones, NotaEdicion, BotonAgregar } from './editor/pagina.jsx';
@@ -316,6 +316,9 @@ export function Eventos({ c }) {
   const [mes, setMes] = useState({ a: base[0], m: base[1] - 1 });
   const [dia, setDia] = useState(null);
   const hoy = hoyISO();
+  // Al cambiar una fecha se deja de filtrar por día, para que el evento no desaparezca de la vista.
+  const fechas = c.eventos.map((e) => e.fecha + e.fechaFin).join();
+  useEffect(() => setDia(null), [fechas]);
 
   const porDia = useMemo(() => {
     const r = {};
@@ -337,7 +340,7 @@ export function Eventos({ c }) {
   for (let d = 1; d <= total; d++) celdas.push(iso(new Date(mes.a, mes.m, d)));
   const mover = (n) => { const f = new Date(mes.a, mes.m + n, 1); setMes({ a: f.getFullYear(), m: f.getMonth() }); setDia(null); };
   const lista = dia ? porDia[dia] || [] : proximos;
-  const agregar = ed && <BotonAgregar texto="Agregar evento" onClick={() => { setDia(null); ed.agregar('eventos'); }} />;
+  const agregar = ed && <BotonAgregar texto="Agregar evento" onClick={() => ed.agregar('eventos')} />;
 
   return (
     <>
