@@ -5,7 +5,7 @@ import { Inicio, Nosotros, Proyectos, Eventos, Comunidad, Registro, Alianzas, Ga
 import { Logotipo } from './piezas.jsx';
 import { SECCIONES } from './esquema.js';
 import { cargarFotos, limpiarFotos } from './almacen.js';
-import { publicar, esperarEnLinea, huella, leerClave, olvidarClave } from './publicar.js';
+import { publicar, esperarEnLinea, huella, leerClave } from './publicar.js';
 import { Sitio, enviarA, vieneDe } from './editor/contexto.js';
 import { revisarBorrador, useBorrador } from './editor/borrador.js';
 import { crearAcciones } from './editor/acciones.js';
@@ -85,9 +85,8 @@ function App() {
     const enviado = vigente.current, esta = ++vuelta.current;
     let r;
     try {
-      r = await publicar({ ...opciones, clave: leerClave(), contenido: enviado, bases: borrador.bases(), alIntentar: borrador.alIntentar, nombres: NOMBRES, avisar: (texto) => setPublicacion({ fase: 'subiendo', texto }) });
+      r = await publicar({ ...opciones, clave: leerClave(), contenido: enviado, bases: borrador.bases, alIntentar: borrador.alIntentar, nombres: NOMBRES, avisar: (texto) => setPublicacion({ fase: 'subiendo', texto }) });
     } catch (e) {
-      if (e.tipo === 'clave') olvidarClave();
       if (!e.tipo) console.error(e);
       setPublicacion({ fase: e.tipo === 'conflicto' ? 'conflicto' : 'error', tipo: e.tipo, reciente: e.reciente, choques: e.choques, elecciones: opciones?.elecciones, texto: e.tipo ? e.message : 'Algo falló al publicar. Tus cambios siguen guardados en este navegador.' });
       return;

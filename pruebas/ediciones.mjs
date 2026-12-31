@@ -12,7 +12,7 @@ const datosDe = (html) => JSON.parse(html.match(/<script id="soac-datos"[^>]*>([
 const ORIGINAL = datosDe(inicial);
 const FOTO = readFileSync(new URL(`../${ORIGINAL.sitio.logo}`, import.meta.url));
 
-let repo, enLinea, arbol, cortar, alSubir; // lo que hay en main y lo que ya muestra Pages, que tarda más
+let repo, enLinea, arbol, cortar, alSubir, rechazos = 0; // lo que hay en main y lo que ya muestra Pages, que tarda más
 const historial = [];
 const reiniciar = () => { repo = enLinea = inicial; historial.splice(0, Infinity, ORIGINAL); cortar = false; alSubir = null; };
 const publicado = () => datosDe(repo);
@@ -22,6 +22,7 @@ const navegador = await chromium.launch(), errores = [];
 
 async function github(r) {
   const u = r.request().url(), json = (x) => r.fulfill({ json: x });
+  if (rechazos > 0) { rechazos--; return r.fulfill({ status: 401, json: {} }); }
   if (u.includes('/contents/index.html')) return r.fulfill({ body: repo });
   if (u.includes('/commits?')) return json(historial.map((_, i) => ({ sha: String(i) })));
   if (u.includes('/contents/src/contenido.json')) return r.fulfill({ body: JSON.stringify(historial[u.split('ref=')[1]]) });
@@ -29,7 +30,7 @@ async function github(r) {
   if (u.includes('/git/commits')) return json({ sha: 'c2', tree: { sha: 't1' } });
   if (r.request().method() === 'PATCH') {
     repo = arbol.find((a) => a.path === 'index.html').content; historial.unshift(publicado());
-    if (cortar) { cortar = false; return r.abort(); }
+    if (cortar) return r.abort();
   }
   return json({ object: { sha: 'c1' } });
 }
@@ -103,9 +104,17 @@ const pruebas = {
   async 'se corta la conexión después de guardar y se recarga: nada se repite'() {
     const p = await persona(); await ir(p, 'eventos');
     await p.getByRole('button', { name: 'Agregar evento' }).first().click(); await p.locator('dialog').getByLabel('Nombre del evento').fill('Foro'); await p.getByLabel('Fecha', { exact: true }).fill('2027-08-01'); await p.getByRole('button', { name: 'Listo' }).click(); await p.waitForTimeout(350);
-    cortar = true; await publicar(p); await p.getByText('No hay conexión').waitFor();
-    await p.goto(URL_SITIO + '?n2#/inicio'); await p.locator('.ed-barra').waitFor(); await titulo(p, 'Después del corte'); await publicar(p); await guardado(p);
+    cortar = true; await publicar(p); await p.getByText('No hay conexión').waitFor(); 
+    await p.goto(URL_SITIO + '?n2#/inicio'); cortar = false; await p.locator('.ed-barra').waitFor(); await titulo(p, 'Después del corte'); await publicar(p); await guardado(p);
     assert.equal(publicado().eventos.filter((e) => e.titulo === 'Foro').length, 1); assert.equal(publicado().inicio.titulo, 'Después del corte');
+  },
+  async 'un rechazo de la clave no la borra, y una pegada con basura se limpia'() {
+    const p = await persona(); await titulo(p, 'Con rechazo');
+    rechazos = 1; await publicar(p); await guardado(p); // uno pasajero ni se nota
+    await cerrar(p); await titulo(p, 'Otra'); rechazos = 2; await publicar(p); await p.getByText('GitHub no aceptó la clave').waitFor(); await ver(p, 'clave');
+    assert.equal(await p.evaluate(() => localStorage.getItem('soac-clave-publicacion')), 'x');
+    await p.getByLabel('Clave de publicación').fill('Clave: “github_pat_AB_12 3” '); await p.getByRole('button', { name: 'Guardar clave y publicar' }).click(); await guardado(p);
+    assert.equal(await p.evaluate(() => sessionStorage.getItem('soac-clave-publicacion')), 'github_pat_AB_123'); assert.equal(publicado().inicio.titulo, 'Otra');
   },
   async 'seguir escribiendo mientras sube no pisa lo ajeno ni pierde lo escrito'() {
     const [a, b] = [await persona(), await persona()];
