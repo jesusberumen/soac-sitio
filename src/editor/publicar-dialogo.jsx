@@ -2,30 +2,33 @@
 import { useEffect, useRef, useState } from 'react';
 import { leerClave, guardarClave, olvidarClave, ENLACE_CLAVE } from '../publicar.js';
 import { Dialogo } from './dialogo.jsx';
+import { Choques } from './choques.jsx';
 
 export function DialogoPublicar({ cerrar, ...datos }) {
-  const { publicacion: { fase }, hayCambios } = datos;
+  const { publicacion: { fase, choques }, hayCambios } = datos;
   const caja = useRef(null);
   // Al cambiar de paso desaparece el botón que se pulsó; el foco se queda en la ventana.
   useEffect(() => { if (document.activeElement === document.body) caja.current.focus(); }, [fase]);
-  const titulo = fase === 'conflicto' ? 'Hay una versión más reciente'
+  const titulo = fase === 'conflicto' ? (choques.length ? 'Elige qué versión se queda' : 'Hay una versión más reciente')
     : fase === 'error' ? 'No se pudo publicar'
       : fase === 'subiendo' || (fase === 'esperando' && !hayCambios) ? 'Publicando'
         : fase === 'listo' && !hayCambios ? 'Cambios publicados' : 'Publicar cambios';
   return (
-    <Dialogo titulo={titulo} cerrar={cerrar}>
+    <Dialogo titulo={titulo} cerrar={cerrar} ancho={fase === 'conflicto' ? 620 : undefined}>
       <div className="ed-pasos" ref={caja} tabIndex="-1"><Paso {...datos} cerrar={cerrar} /></div>
     </Dialogo>
   );
 }
 
 function Paso({ publicacion, hayCambios, publicar, usarReciente, respaldar, cerrar }) {
-  const { fase, texto, tipo } = publicacion;
+  const { fase, texto, tipo, choques, elecciones } = publicacion;
   const [conClave, setConClave] = useState(() => !!leerClave());
 
   if (!window.isSecureContext) {
     return <p>Para publicar, abre el sitio con <strong>https://</strong> al inicio de la dirección. Así tu clave viaja protegida.</p>;
   }
+  if (fase === 'conflicto' && choques.length) return <Choques {...{ choques, elecciones, publicar, cerrar }} key={choques[0].clave} />;
+  // Un borrador tan viejo que ya no se encuentra de qué versión salió.
   if (fase === 'conflicto') {
     return (
       <>
@@ -35,7 +38,7 @@ function Paso({ publicacion, hayCambios, publicar, usarReciente, respaldar, cerr
           <p>Tus cambios salen de la página, pero antes se descarga una copia para que no los pierdas.</p>
         </div>
         <div className="ed-opcion">
-          <button type="button" className="boton fantasma ed-boton" onClick={() => publicar(true)}>Publicar la mía</button>
+          <button type="button" className="boton fantasma ed-boton" onClick={() => publicar({ forzar: true })}>Publicar la mía</button>
           <p>Reemplaza por completo lo que publicó la otra persona.</p>
         </div>
       </>

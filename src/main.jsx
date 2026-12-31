@@ -5,7 +5,7 @@ import { Inicio, Nosotros, Proyectos, Eventos, Comunidad, Registro, Alianzas, Ga
 import { Logotipo } from './piezas.jsx';
 import { SECCIONES } from './esquema.js';
 import { cargarFotos, limpiarFotos } from './almacen.js';
-import { publicar, esperarEnLinea, leerClave, olvidarClave } from './publicar.js';
+import { publicar, esperarEnLinea, huella, leerClave, olvidarClave } from './publicar.js';
 import { Sitio, enviarA, vieneDe } from './editor/contexto.js';
 import { revisarBorrador, useBorrador } from './editor/borrador.js';
 import { crearAcciones } from './editor/acciones.js';
@@ -49,7 +49,7 @@ function App() {
   const avisar = (texto, opciones) => setAviso({ texto, ...opciones });
   const borrador = useBorrador({
     conBorrador: admin,
-    alCambiar: () => { setAviso(null); setPublicacion((p) => (p.fase === 'listo' || p.fase === 'error' ? { fase: 'nada' } : p)); },
+    alCambiar: () => { setAviso(null); setPublicacion((p) => (['listo', 'error', 'conflicto'].includes(p.fase) ? { fase: 'nada' } : p)); },
     sinEspacio: () => avisar('Este navegador ya no puede guardar más cambios. Publica lo que llevas para no perderlo.', { error: true }),
   });
   const { contenido, referencia, vigente } = borrador;
@@ -76,26 +76,29 @@ function App() {
       enviarA(parent, { soac: 'lista' });
       return () => removeEventListener('message', recibir);
     }
-    if (admin) { traerFotos(vigente.current); limpiarFotos(vigente.current); }
+    if (admin) { traerFotos(vigente.current); limpiarFotos(vigente.current); borrador.ponerAlDia(); }
   }, []);
 
-  const publicarCambios = async (forzar = false) => {
+  // opciones: elecciones y forzar (ver publicar.js).
+  const publicarCambios = async (opciones) => {
     borrador.guardar();
     const enviado = vigente.current, esta = ++vuelta.current;
-    let final;
+    let r;
     try {
-      final = await publicar({ clave: leerClave(), contenido: enviado, bases: borrador.bases(), alIntentar: borrador.alIntentar, forzar, nombres: NOMBRES, avisar: (texto) => setPublicacion({ fase: 'subiendo', texto }) });
+      r = await publicar({ ...opciones, clave: leerClave(), contenido: enviado, bases: borrador.bases(), alIntentar: borrador.alIntentar, nombres: NOMBRES, avisar: (texto) => setPublicacion({ fase: 'subiendo', texto }) });
     } catch (e) {
       if (e.tipo === 'clave') olvidarClave();
       if (!e.tipo) console.error(e);
-      setPublicacion({ fase: e.tipo === 'conflicto' ? 'conflicto' : 'error', tipo: e.tipo, reciente: e.reciente, texto: e.tipo ? e.message : 'Algo falló al publicar. Tus cambios siguen guardados en este navegador.' });
+      setPublicacion({ fase: e.tipo === 'conflicto' ? 'conflicto' : 'error', tipo: e.tipo, reciente: e.reciente, choques: e.choques, elecciones: opciones?.elecciones, texto: e.tipo ? e.message : 'Algo falló al publicar. Tus cambios siguen guardados en este navegador.' });
       return;
     }
-    const meta = borrador.enviado(enviado, final);
-    setPublicacion({ fase: 'esperando', texto: 'Cambios guardados. Se verán en el sitio en uno o dos minutos. Ya puedes cerrar la página.' });
-    const enLinea = await esperarEnLinea(meta);
+    const { final, ajenas } = r, puesto = borrador.enviado(enviado, r);
+    if (ajenas.length) traerFotos(vigente.current);
+    const nota = ajenas.length ? ` También se conservó lo que se publicó mientras editabas (${ajenas.join(', ')}).` : '';
+    setPublicacion({ fase: 'esperando', texto: 'Cambios guardados. Se verán en el sitio en uno o dos minutos. Ya puedes cerrar la página.' + nota });
+    const enLinea = await esperarEnLinea(huella(final));
     if (vuelta.current !== esta) return;
-    if (enLinea && vigente.current === enviado) borrador.enLinea(final);
+    if (enLinea && vigente.current === puesto) borrador.enLinea(final);
     setPublicacion({ fase: 'listo', texto: enLinea ? 'Listo: los cambios ya están en línea.' : 'Los cambios están guardados, pero tardan más de lo normal en mostrarse. Revisa el sitio en unos minutos.' });
   };
   const usarReciente = () => { borrador.adoptar(publicacion.reciente); setPublicacion({ fase: 'nada' }); };
@@ -119,7 +122,7 @@ function App() {
   const entrar = () => {
     sessionStorage.setItem(CLAVE_SESION, '1');
     borrador.retomar(); traerFotos(vigente.current);
-    setAdmin(true); setEditando(true); limpiarFotos(vigente.current); location.hash = '#/inicio';
+    setAdmin(true); setEditando(true); limpiarFotos(vigente.current); borrador.ponerAlDia(); location.hash = '#/inicio';
     // hashchange cierra las ventanas; la guía se abre después.
     if (!localStorage.getItem(CLAVE_GUIA)) setTimeout(() => { abrir({ tipo: 'guia' }); localStorage.setItem(CLAVE_GUIA, '1'); }, 50);
   };

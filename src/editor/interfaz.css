@@ -58,6 +58,18 @@
 .ed-opcion { display: grid; justify-items: start; gap: .4rem; }
 .ed-opcion + .ed-opcion { padding-top: 1.1rem; border-top: 1px solid var(--linea); }
 .ed-opcion p { font-size: .92rem; color: var(--tinta-2); }
+.ed-choque { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .6rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ed-choque legend { padding: 0 0 .5rem; font-weight: 600; }
+.ed-version { display: flex; align-items: start; gap: .6rem; min-width: 0; padding: .75rem; border: 1px solid var(--linea); border-radius: 2px; cursor: pointer; }
+.ed-version:has(:checked) { border-color: var(--marino); box-shadow: inset 0 0 0 1px var(--marino); }
+.ed-version input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--marino); }
+.ed-version > span { flex: 1; min-width: 0; display: grid; gap: .3rem; font-size: .92rem; }
+.ed-version-valor { white-space: pre-line; overflow-wrap: anywhere; color: var(--tinta-2); }
+.ed-version mark { background: color-mix(in srgb, var(--dorado) 35%, transparent); color: inherit; }
+.ed-choque-foto, .ed-choque-foto > * { display: block; width: 100%; height: 120px; }
+.ed-choque-orden { margin: 0; padding-left: 1.4rem; list-style: decimal; }
+.ed-choque-orden .marco { display: block; width: 72px; height: 48px; margin-bottom: .3rem; }
+.ed-choque-color { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: middle; border: 1px solid var(--linea); }
 .ed-avance { height: 4px; background: var(--linea); overflow: hidden; }
 .ed-avance::after { content: ''; display: block; height: 100%; width: 35%; background: var(--cielo); }
 @media (prefers-reduced-motion: no-preference) {

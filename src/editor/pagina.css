@@ -54,6 +54,7 @@ li > .ed-largo:where(.tarjetas *) { margin-bottom: .5rem; }
 .gris .ed-tomado { --fondo: var(--papel-2); }
 .marino .ed-tomado { --fondo: var(--marino); }
 .ed-tomado > .ed-herr { opacity: 1; }
+html:has(.ed-tomado) { scroll-behavior: auto; } /* si no, la página casi no avanza al arrastrar hasta la orilla */
 body:has(.ed-tomado) { cursor: grabbing; user-select: none; }
 body:has(.ed-tomado) :is(.ed-elemento:not(.ed-tomado) > .ed-herr, .ed-foto-botones, .ed-seccion-barra, .ed-entre) { visibility: hidden; }
 
@@ -87,6 +88,9 @@ body:has(.ed-tomado) :is(.ed-elemento:not(.ed-tomado) > .ed-herr, .ed-foto-boton
 /* ---------- fotos ---------- */
 :where(.ed-foto-pagina) { display: block; position: relative; }
 .ed-foto-pagina > .marco { width: 100%; height: 100%; border-radius: inherit; }
+/* En el logotipo de un aliado, los controles de arriba tapaban el ícono. */
+.socio .ed-sin-foto { justify-content: end; }
+.socio .ed-sin-foto .ed-svg { display: none; }
 .ed-foto-pagina img { cursor: pointer; }
 /* La caja ocupa toda la foto para saber cuánto cabe; solo sus botones reciben el clic. */
 .ed-foto-botones { position: absolute; z-index: 5; inset: 6px; display: flex; align-items: end; container-type: size; pointer-events: none; }

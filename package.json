@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node pruebas/fotos.mjs && node pruebas/editor.mjs",
+    "test": "node pruebas/juntar.mjs && node pruebas/fotos.mjs && node pruebas/editor.mjs && node pruebas/ediciones.mjs",
     "build": "node build.mjs"
   },
   "keywords": [],

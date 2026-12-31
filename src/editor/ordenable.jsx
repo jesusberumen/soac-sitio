@@ -11,7 +11,7 @@ export function Ordenable({ ids, mover, nombre, cuadricula, children }) {
   );
   const lugar = (o) => (o ? `lugar ${ids.indexOf(o.id) + 1} de ${ids.length}` : 'fuera de la lista');
   return (
-    <DndContext sensors={sensores} collisionDetection={closestCenter}
+    <DndContext sensors={sensores} collisionDetection={closestCenter} autoScroll={{ acceleration: 5 }}
       onDragEnd={({ active, over }) => { if (over && over.id !== active.id) mover(ids.indexOf(active.id), ids.indexOf(over.id)); }}
       accessibility={{
         screenReaderInstructions: { draggable: 'Pulsa espacio para tomarlo, muévelo con las flechas y pulsa espacio para soltarlo. Escape cancela.' },

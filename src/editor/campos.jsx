@@ -19,6 +19,8 @@ export function Campo({ campo, valor, cambiar }) {
   if (tipo === 'lista') return <CampoLista campo={campo} valor={valor || []} cambiar={cambiar} />;
 
   const props = { id, value: valor || '', onChange: (e) => cambiar(e.target.value), 'aria-describedby': ayuda && id + 'a' };
+  // Un enlace pegado sin https:// llevaría a una página que no existe dentro de este sitio.
+  if (campo.tipoInput === 'url') props.onBlur = () => { const u = props.value.trim(); if (/^[\w-]+(\.[\w-]+)+([/?#]|$)/.test(u)) cambiar(`https://${u}`); };
   const TIPOS = { fecha: 'date', hora: 'time', color: 'color' };
   return (
     <div className={'ed-campo' + (tipo === 'color' ? ' ed-color' : '')}>

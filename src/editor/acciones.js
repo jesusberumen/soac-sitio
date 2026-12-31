@@ -19,7 +19,11 @@ export function crearAcciones({ vigente, cambiar, avisar, abrir }) {
   };
   return {
     avisar, cambiarFoto,
-    mostrar: (ruta) => enElemento(ruta, (x) => x.scrollIntoView({ block: 'nearest' })),
+    mostrar: (ruta) => enElemento(ruta, (x) => {
+      const { top, height } = x.getBoundingClientRect();
+      // Si es más alto que la pantalla y no se ve su principio, se muestra desde ahí.
+      x.scrollIntoView({ block: height > innerHeight / 2 && (top < 0 || top > innerHeight / 2) ? 'start' : 'nearest' });
+    }),
     // Preparar una foto tarda. Se coloca donde esté el elemento al terminar; si ya no existe, se descarta.
     fotoPara(ruta, clave) {
       const buscar = seguir(vigente.current, ruta);
@@ -33,7 +37,7 @@ export function crearAcciones({ vigente, cambiar, avisar, abrir }) {
       const { nuevo, campos } = esquemaDe(ruta), lugar = leer(vigente.current, ruta)?.length || 0;
       enLista(ruta, (l) => [...l, structuredClone(nuevo)]);
       // Lo que lleva fecha o estado se completa en la ventana de detalles; lo demás se escribe en la página.
-      if (campos.some((x) => x.tipo === 'fecha' || x.tipo === 'opciones')) abrir({ tipo: 'detalles', ruta: `${ruta}.${lugar}` });
+      if (campos.some((x) => x.tipo === 'fecha' || x.tipo === 'opciones')) abrir({ tipo: 'detalles', ruta: `${ruta}.${lugar}`, nuevo: true });
       else enElemento(`${ruta}.${lugar}`, (x) => x.querySelector('.ed-texto')?.focus());
     },
     async agregarFotos(ruta, archivos, avance) {

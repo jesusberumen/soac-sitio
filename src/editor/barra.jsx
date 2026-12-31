@@ -4,7 +4,8 @@ import { Icono } from './iconos.jsx';
 
 function estado(fase, hayCambios) {
   if (fase === 'subiendo') return 'Publicando…';
-  if (fase === 'error' || fase === 'conflicto') return 'No se pudo publicar';
+  if (fase === 'conflicto') return 'Falta elegir una versión';
+  if (fase === 'error') return 'No se pudo publicar';
   if (hayCambios) return 'Cambios sin publicar';
   return fase === 'esperando' ? 'Publicando…' : 'Todo publicado';
 }

@@ -2,6 +2,7 @@
 // y GitHub Pages actualiza el sitio. La clave (token) la escribe cada editor en su navegador;
 // NUNCA debe escribirse en este código ni en el contenido, porque el repositorio es público.
 import { documentoHTML } from './plantilla.js';
+import { juntar, iguales } from './editor/juntar.js';
 import { esLocal, buscarTextos, cambiarTextos, leerFoto, aDataURL } from './almacen.js';
 
 const REPO = { dueno: 'jesusberumen', nombre: 'soac-sitio', rama: 'main' };
@@ -115,7 +116,7 @@ async function subirFotos({ clave, contenido, padre, nombres, avisar }) {
       agregar(path, subidos.get(path));
     }
   }
-  return { final: cambiarTextos(contenido, rutas), archivos };
+  return { final: cambiarTextos(contenido, rutas), rutas, archivos };
 }
 
 function fotoPerdida(contenido, ref, nombres) {
@@ -123,31 +124,68 @@ function fotoPerdida(contenido, ref, nombres) {
   return new ErrorPublicar('foto', `Falta el archivo de una foto en “${nombres[k] || k}”: este navegador ya no lo tiene. Vuelve a subirla o quítala, y publica otra vez.`);
 }
 
-// bases: huellas de las versiones que se pueden reemplazar. Si el sitio ya tiene otra, se detiene
-// con un error 'conflicto' en lugar de borrar el trabajo de alguien más.
-export async function publicar({ clave, contenido, bases, forzar, nombres = {}, avisar = () => {}, alIntentar = () => {} }) {
+// La publicación más reciente de la que parte el borrador. Hay que buscarla si no se sabe si el último intento llegó,
+// o si el borrador es de antes y solo guardó la huella.
+async function buscarBase(clave, bases) {
+  const lista = await pedir(clave, `/commits?sha=${REPO.rama}&path=src/contenido.json&per_page=40`);
+  for (const { sha } of lista) {
+    const datos = JSON.parse(await pedir(clave, `/contents/src/contenido.json?ref=${sha}`, { crudo: true }));
+    const base = bases.find((b) => b.huella === huella(datos));
+    if (base) return base.datos || datos;
+  }
+  return bases[0].datos;
+}
+
+// Si alguien publica justo en medio, se vuelve a empezar con lo suyo incluido.
+export async function publicar(opciones) {
+  for (let intento = 1; ; intento++) {
+    try { return await intentar(opciones); } catch (e) { if (e.tipo !== 'choque' || intento === 3) throw e; }
+  }
+}
+
+// bases: publicaciones de las que parte el contenido. huella dice cuál es y datos, qué tenía de ella el borrador. Si el sitio ya tiene otra, se junta lo de ambos.
+// Si los dos cambiaron lo mismo se detiene con un error 'conflicto' y sus choques; elecciones los resuelve (ver juntar.js).
+// Devuelve final, lo que quedó en el sitio, y junto, lo mismo con las fotos como están en este navegador;
+// datos es lo que se mandó, sin lo ajeno.
+async function intentar({ clave, contenido, bases, elecciones, forzar, nombres = {}, avisar = () => {}, alIntentar = () => {} }) {
   avisar('Conectando con GitHub…');
   const padre = (await pedir(clave, `/git/ref/heads/${REPO.rama}`)).object.sha;
   // El código sale del repositorio y no de esta pestaña, que puede tener una versión vieja.
   const actual = leerSitio(await pedir(clave, `/contents/index.html?ref=${padre}`, { crudo: true }));
-  if (!forzar && !bases.includes(huella(actual.contenido))) {
-    throw new ErrorPublicar('conflicto', 'El sitio publicado cambió desde que empezaste a editar.', { reciente: actual.contenido });
+  const reciente = actual.contenido, nombrar = (k) => nombres[k] || k;
+  const distintas = (a, b) => Object.keys({ ...a, ...b }).filter((k) => !iguales(a[k], b[k])).map(nombrar);
+  let junto = contenido, ajenas = [];
+  const misma = bases.find((b) => b.huella === huella(reciente));
+  // Aunque sea la misma, al borrador le puede faltar lo ajeno que se juntó al enviarla.
+  if (!forzar && !(misma && (!misma.datos || iguales(misma.datos, reciente)))) {
+    const base = misma?.datos || (bases.length === 1 && bases[0].datos) || await buscarBase(clave, bases);
+    if (!base) throw new ErrorPublicar('conflicto', 'El sitio publicado cambió desde que empezaste a editar.', { reciente, choques: [] });
+    const r = juntar(base, contenido, reciente, elecciones);
+    if (r.choques.length) throw new ErrorPublicar('conflicto', '', { reciente, choques: r.choques });
+    junto = r.contenido; ajenas = distintas(base, reciente);
   }
-  const { final, archivos } = await subirFotos({ clave, contenido, padre, nombres, avisar });
-  if (huella(final) === huella(actual.contenido)) return final;
+  const { final, rutas, archivos } = await subirFotos({ clave, contenido: junto, padre, nombres, avisar });
+  const datos = cambiarTextos(contenido, rutas), listo = { final, junto, datos, ajenas, elegido: !!elecciones };
+  if (huella(final) === huella(reciente)) return listo;
 
   avisar('Guardando cambios…');
-  const cambiadas = Object.keys(final).filter((k) => JSON.stringify(final[k]) !== JSON.stringify(actual.contenido[k])).map((k) => nombres[k] || k);
   const { tree } = await pedir(clave, `/git/commits/${padre}`);
   const arbol = await pedir(clave, '/git/trees', { cuerpo: { base_tree: tree.sha, tree: [
     ...archivos,
     { path: 'src/contenido.json', mode: '100644', type: 'blob', content: JSON.stringify(final, null, 2) + '\n' },
     { path: 'index.html', mode: '100644', type: 'blob', content: armarSitio(final, actual) },
   ] } });
-  const commit = await pedir(clave, '/git/commits', { cuerpo: { message: `Actualizar desde el panel: ${cambiadas.join(', ')}`, tree: arbol.sha, parents: [padre] } });
-  alIntentar(huella(final));
+  const commit = await pedir(clave, '/git/commits', { cuerpo: { message: `Actualizar desde el panel: ${distintas(final, reciente).join(', ')}`, tree: arbol.sha, parents: [padre] } });
+  alIntentar({ huella: huella(final), datos });
   await pedir(clave, `/git/refs/heads/${REPO.rama}`, { metodo: 'PATCH', cuerpo: { sha: commit.sha, force: false } });
-  return final;
+  return listo;
+}
+
+// Lo que ven los visitantes en este momento, sin pasar por la memoria del navegador.
+export async function leerEnLinea() {
+  const r = await fetch(`${location.pathname}?v=${Date.now()}`, { cache: 'no-store' });
+  if (!r.ok) throw new Error('sin respuesta');
+  return leerSitio(await r.text()).contenido;
 }
 
 // Espera a que GitHub Pages muestre la versión nueva. Devuelve false si tarda más de lo normal.
@@ -155,8 +193,7 @@ export async function esperarEnLinea(meta) {
   for (let i = 0; i < 45; i++) {
     await new Promise((ok) => setTimeout(ok, 8000));
     try {
-      const r = await fetch(`${location.pathname}?v=${Date.now()}`, { cache: 'no-store' });
-      if (r.ok && huella(leerSitio(await r.text()).contenido) === meta) {
+      if (huella(await leerEnLinea()) === meta) {
         // El navegador guarda la página unos minutos; así "Ver el sitio" ya abre la nueva.
         await fetch(location.pathname, { cache: 'reload' });
         return true;

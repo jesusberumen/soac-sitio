@@ -1,5 +1,5 @@
 // Todo lo que rodea a la página mientras se edita: barra, ventanas y avisos.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { extraerFotos, incrustarFotos } from '../almacen.js';
 import { armarSitio, leerSitio } from '../publicar.js';
 import { BarraEdicion } from './barra.jsx';
@@ -51,20 +51,23 @@ export function Editor({ borrador, pagina, ventana, abrir, publicacion, publicar
       {v === 'secciones' && <DialogoSecciones pagina={pagina} cerrar={cerrar} />}
       {v === 'guia' && <Guia cerrar={cerrar} />}
       {v === 'encuadre' && <Encuadre {...ventana} cerrar={cerrar} />}
-      {v === 'detalles' && <Detalles key={ventana.ruta} ruta={ventana.ruta} cerrar={cerrar} />}
+      {v === 'detalles' && <Detalles key={ventana.ruta} ruta={ventana.ruta} nuevo={ventana.nuevo} cerrar={cerrar} />}
     </>
   );
 }
 
 // Todos los campos de un elemento, incluidos los que no se ven en la página: fechas, estados, enlaces.
-function Detalles({ ruta, cerrar }) {
+function Detalles({ ruta, nuevo, cerrar }) {
   const { c, ed } = useSitio();
+  const caja = useRef(null);
+  // En un elemento nuevo se empieza por escribir su nombre encima del provisional.
+  useEffect(() => { if (nuevo) caja.current.querySelector('input').select(); }, []);
   const [lista] = partirRuta(ruta), x = leer(c, ruta);
   const quitar = () => { cerrar(); ed.quitar(ruta); };
   const listo = () => { cerrar(); ed.mostrar(ruta); }; // con otra fecha, un evento cambia de lugar
   return (
     <Dialogo titulo={nombreDe(lista, x)} cerrar={listo} ancho={560}>
-      <div className="ed-pasos">
+      <div className="ed-pasos" ref={caja}>
         {esquemaDe(lista).campos.filter((k) => k.tipo !== 'lista').map((k) => (
           <Campo key={k.clave} campo={k} valor={x[k.clave]} cambiar={k.tipo === 'imagen' ? ed.fotoPara(ruta, k.clave) : (v) => ed.poner(`${ruta}.${k.clave}`, v)} />
         ))}
@@ -81,7 +84,7 @@ function Detalles({ ruta, cerrar }) {
 function useAtajos(deshacer, rehacer) {
   useEffect(() => {
     const f = (e) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable], dialog')) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || document.activeElement?.closest('input, textarea, select, [contenteditable], dialog')) return;
       const k = e.key.toLowerCase();
       if (k === 'z' || k === 'y') { e.preventDefault(); if (k === 'y' || e.shiftKey) rehacer(); else deshacer(); }
     };

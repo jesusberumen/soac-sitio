@@ -43,7 +43,7 @@ function ayudas() {
 
 const sitio = { nombre: 'S', nombreLargo: 'Sitio', colores: { marino: '#000' } };
 const inicial = { sitio, inicio: { foto: '' }, eventos: [] };
-const github = () => ({ html: documentoHTML({ titulo: 'S', descripcion: '', css: '', js: '', contenido: inicial }), archivos: {}, blobs: [], arboles: [], commits: 0, fallar: null });
+const github = () => ({ html: documentoHTML({ titulo: 'S', descripcion: '', css: '', js: '', contenido: inicial }), archivos: {}, historial: [], blobs: [], arboles: [], commits: 0, fallar: null });
 
 async function simular(pagina, g) {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -68,17 +68,19 @@ async function simular(pagina, g) {
       return json({ sha: 'nuevo' });
     }
     if (url.endsWith('/git/commits')) { g.commits++; return json({ sha: 'commit' }); }
+    if (url.includes('/commits?')) return json(g.historial.map((_, i) => ({ sha: String(i) })));
+    if (url.includes('/contents/src/contenido.json')) return ruta.fulfill({ headers: cors, body: JSON.stringify(g.historial[url.split('ref=')[1]]) });
     if (p.method() === 'PATCH') return json({});
     return json({ message: url }, 500);
   });
 }
 
-const publicar = (pagina, contenido, base = inicial) => pagina.evaluate(async ([c, b]) => {
+const publicar = (pagina, contenido, base = inicial, sinDatos = false) => pagina.evaluate(async ([c, b, sinDatos]) => {
   const avisos = [];
   try {
-    return { avisos, final: await S.publicar({ clave: 'x', contenido: c, bases: [S.huella(b)], nombres: { eventos: 'Eventos' }, avisar: (t) => avisos.push(t) }) };
+    return { avisos, ...await S.publicar({ clave: 'x', contenido: c, bases: [{ huella: S.huella(b), datos: sinDatos ? null : b }], nombres: { eventos: 'Eventos' }, avisar: (t) => avisos.push(t) }) };
   } catch (e) { return { avisos, tipo: e.tipo, mensaje: e.message }; }
-}, [contenido, base]);
+}, [contenido, base, sinDatos]);
 
 // ---------- pruebas ----------
 
@@ -223,7 +225,13 @@ const pruebas = {
     // El mismo borrador con otro texto: las fotos locales ya están en el sitio.
     const r2 = await publicar(p, { ...contenido, eventos: [{ foto: a, titulo: 'otro' }] }, r.final);
     assert.equal(g.blobs.length, 6); assert.equal(g.commits, 2); assert.equal(r2.final.eventos[0].foto, `${m}.webp`);
-    assert.equal((await publicar(p, contenido, inicial)).tipo, 'conflicto');
+    // Otra persona parte de la versión vieja: se junta lo de las dos, también si su borrador solo guardó la huella.
+    const suyo = { ...inicial, sitio: { ...sitio, nombre: 'Suyo' } };
+    const r3 = await publicar(p, suyo, inicial);
+    assert.equal(r3.final.sitio.nombre, 'Suyo'); assert.deepEqual(r3.final.eventos, r2.final.eventos); assert.deepEqual(r3.ajenas, ['inicio', 'Eventos']);
+    assert.equal((await publicar(p, suyo, inicial, true)).tipo, 'conflicto'); // su base ya no aparece por ningún lado
+    g.historial = [r3.final, r2.final, inicial];
+    assert.deepEqual((await publicar(p, { ...suyo, sitio: { ...suyo.sitio, nombreLargo: 'Largo' } }, inicial, true)).final.eventos, r2.final.eventos);
   },
 
   async 'publicar con problemas'(p) {

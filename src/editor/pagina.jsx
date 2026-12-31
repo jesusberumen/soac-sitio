@@ -23,22 +23,31 @@ export function Texto({ ruta, como: E = 'span', largo, vacio = 'Escribe aquí', 
 const escrito = (el) => el.innerText.replace(/\u00a0/g, ' ').replace(/\r/g, '').replace(/\n+$/, '');
 
 function TextoEditable({ E, valor, largo, vacio, obligatorio, className, cambiar }) {
-  const el = useRef(null), alEntrar = useRef('');
+  const el = useRef(null), alEntrar = useRef(''), puesto = useRef(null), tocado = useRef(false);
   useLayoutEffect(() => {
     try { el.current.contentEditable = 'plaintext-only'; } catch { el.current.contentEditable = 'true'; }
   }, []);
-  // React no toca el texto mientras se escribe; solo cuando cambia por fuera, como al deshacer.
-  useLayoutEffect(() => { if (escrito(el.current) !== valor.replace(/\n+$/, '') || !valor) el.current.textContent = valor; }, [valor]);
+  // React no toca el texto mientras se escribe, para no mover el cursor; solo cuando cambia por fuera, como al deshacer.
+  const mostrar = () => { el.current.textContent = puesto.current = valor; };
+  useLayoutEffect(() => { if (valor !== puesto.current || !valor) mostrar(); }, [valor]);
+  const escribir = () => {
+    tocado.current = true;
+    puesto.current = escrito(el.current).replace(/\n{3,}/g, '\n\n');
+    cambiar(puesto.current);
+  };
   const pegar = (e) => {
     e.preventDefault();
-    const t = e.clipboardData.getData('text/plain').replace(/\r/g, '');
+    const t = e.clipboardData.getData('text/plain').replace(/\r/g, '').replace(/\t/g, ' ').replace(/\n{3,}/g, '\n\n');
     document.execCommand('insertText', false, largo ? t : t.replace(/\s*\n\s*/g, ' ').trim());
   };
   return (
     <E ref={el} className={`${className || ''} ed-texto${largo ? ' ed-largo' : ''}`} role="textbox" aria-multiline={!!largo} aria-label={vacio} tabIndex={0} data-vacio={vacio} spellCheck
-      onInput={() => cambiar(escrito(el.current).replace(/\n{3,}/g, '\n\n'))}
-      onFocus={() => { alEntrar.current = valor; }} onBlur={() => { if (obligatorio && !valor.trim()) cambiar(alEntrar.current); }} onPaste={pegar}
+      onInput={escribir}
+      onFocus={() => { alEntrar.current = valor; tocado.current = false; }}
+      onBlur={() => { if (obligatorio && !valor.trim()) cambiar(alEntrar.current); else if (el.current.innerText !== valor) mostrar(); }} onPaste={pegar}
       onKeyDown={(e) => {
+        // Sin nada escrito todavía, Ctrl+Z deshace el último cambio de la página (ver useAtajos).
+        if (!tocado.current && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') return el.current.blur();
         if (e.key === 'Escape' || (e.key === 'Enter' && !largo && !e.nativeEvent.isComposing)) { e.preventDefault(); el.current.blur(); }
         e.stopPropagation();
       }} />
@@ -84,7 +93,9 @@ export function Elemento({ ruta, como: L = 'li', className = '', children }) {
 
 function ElementoMovible({ id, ruta, L, className = '', children }) {
   const a = useArrastre(id);
-  return <L {...a.caja} data-ruta={ruta} className={`${className} ed-elemento${a.tomado ? ' ed-tomado' : ''}`}>{children}<Herramientas ruta={ruta} arrastre={a} /></L>;
+  // Con mouse también se arrastra tomándolo de su foto; con el dedo eso desplaza la página.
+  const desdeFoto = (e) => { if (e.pointerType === 'mouse' && e.target.tagName === 'IMG') a.asa.onPointerDown(e); };
+  return <L {...a.caja} onPointerDown={desdeFoto} data-ruta={ruta} className={`${className} ed-elemento${a.tomado ? ' ed-tomado' : ''}`}>{children}<Herramientas ruta={ruta} arrastre={a} /></L>;
 }
 
 const VACIA = [];
@@ -125,10 +136,12 @@ function AgregarFotos({ ruta, texto, caben }) {
   const [encima, setEncima] = useState(false);
   const [avance, setAvance] = useState('');
   const usar = async (lista) => {
-    const elegidas = [...lista].slice(0, caben);
-    if (!elegidas.length || avance) return;
+    const elegidas = [...lista].slice(0, caben), sobran = lista.length > caben;
+    if (!elegidas.length) return;
+    if (avance) return ed.avisar('Espera a que terminen las fotos anteriores y agrega estas después.', { error: true });
     await ed.agregarFotos(ruta, elegidas, (n) => setAvance(`Preparando foto ${n} de ${elegidas.length}…`));
     setAvance('');
+    if (sobran) ed.avisar(`Aquí ya no caben más fotos. Se ${caben > 1 ? `agregaron las primeras ${caben}` : 'agregó la primera'}.`, { error: true });
   };
   return (
     <>
@@ -164,7 +177,7 @@ function SeccionEditable({ pagina, s, i, total, children }) {
         <span>{s.oculta ? `Oculta: ${nombre}` : nombre}</span>
         {boton('subir', 'Subir sección', () => mover(-1), i > 0)}
         {boton('bajar', 'Bajar sección', () => mover(1), i < total - 1)}
-        {s.bloque && !s.oculta && s.foto && boton('encuadre', 'Pasar la foto al otro lado', () => ed.cambiarSeccion(pagina, s.id, { fotoIzquierda: !s.fotoIzquierda }))}
+        {s.bloque && !s.oculta && s.foto && boton('lados', 'Pasar la foto al otro lado', () => ed.cambiarSeccion(pagina, s.id, { fotoIzquierda: !s.fotoIzquierda }))}
         {boton(s.oculta ? 'ojo' : 'ojoCerrado', s.oculta ? 'Mostrar sección' : 'Ocultar sección', () => ed.cambiarSeccion(pagina, s.id, { oculta: !s.oculta }))}
         {s.bloque && boton('quitar', 'Quitar sección', () => ed.quitarSeccion(pagina, s.id))}
       </div>
