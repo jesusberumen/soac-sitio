@@ -76,17 +76,22 @@
     "alianzas": {
       "titulo": "Alianzas y colaboraciones",
       "texto": "Para empresas, instituciones y gobierno.",
-      "foto": "https://images.unsplash.com/photo-1540962351504-03099e0a754b",
+      "foto": "fotos/8981a9cb43215eff-3840x2556.webp",
       "encuadre": {
         "x": 50,
-        "y": 42,
+        "y": 48,
         "zoom": 1
       }
     },
     "galeria": {
       "titulo": "Galería",
       "texto": "Repositorio de imágenes de la SOAC MX.",
-      "foto": "https://images.unsplash.com/photo-1436491865332-7a61a109cc05"
+      "foto": "fotos/f5158103a7265b7f-3840x2563.webp",
+      "encuadre": {
+        "x": 0,
+        "y": 68,
+        "zoom": 1.05
+      }
     },
     "merchandising": {
       "titulo": "Merchandising",
@@ -775,7 +780,7 @@
   ],
   "comunidad": {
     "texto": "En la SOAC MX entendemos que el fortalecimiento del sector aéreo y aeroespacial requiere sumar distintas perspectivas y capacidades. Nuestra comunidad es un espacio abierto, organizado y colaborativo donde convergen estudiantes, profesionales, empresas, instituciones y entusiastas interesados en impulsar la aviación en el norte de México.\n\nMás que un punto de reunión, es el entorno donde se generan sinergias, se comparte conocimiento y se construyen las iniciativas de la organización.",
-    "foto": "https://images.unsplash.com/photo-1506012787146-f92b2d7d6d96",
+    "foto": "fotos/c6e308b58db41d25-3840x2560.webp",
     "areas": [
       {
         "nombre": "Estudiantes y Talento en Formación",
@@ -811,7 +816,12 @@
         "titulo": "Disposición",
         "texto": "Ganas de participar y mantenerse activo en las iniciativas de la SOAC."
       }
-    ]
+    ],
+    "encuadre": {
+      "x": 50,
+      "y": 50,
+      "zoom": 1
+    }
   },
   "alianzas": {
     "titulo": "¿Eres una empresa o institución?",
@@ -904,13 +914,6 @@
       "album": "UACJ"
     },
     {
-      "imagen": "https://upload.wikimedia.org/wikipedia/commons/3/36/Bilioteca_IIT-IADA_interior_obra_del_Arq._Jos%C3%A9_Arturo_Mart%C3%ADnez_Lazo.jpg",
-      "credito": "Foto: Derconb · CC BY-SA 3.0 · Wikimedia Commons",
-      "pie": "Interior de la biblioteca del IIT",
-      "fecha": "",
-      "album": "UACJ"
-    },
-    {
       "imagen": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Centro_de_Dise%C3%B1o_y_Tecnolog%C3%ADa_Avanzada_obra_del_Arq._Jos%C3%A9_Arturo_Mart%C3%ADnez_Lazo.jpg",
       "credito": "Foto: Derconb · CC BY-SA 3.0 · Wikimedia Commons",
       "pie": "Centro de Diseño y Tecnología Avanzada, UACJ",
@@ -921,20 +924,6 @@
       "imagen": "https://upload.wikimedia.org/wikipedia/commons/5/5b/Macroaulas_obra_del_Arq._Jos%C3%A9_Arturo_Mart%C3%ADnez_Lazo.jpg",
       "credito": "Foto: Derconb · CC BY-SA 3.0 · Wikimedia Commons",
       "pie": "Macroaulas de Ciudad Universitaria",
-      "fecha": "",
-      "album": "UACJ"
-    },
-    {
-      "imagen": "https://upload.wikimedia.org/wikipedia/commons/6/69/Macroaulas_interior_obra_del_Arq._Jos%C3%A9_Arturo_Mart%C3%ADnez_Lazo.jpg",
-      "credito": "Foto: Derconb · CC BY-SA 3.0 · Wikimedia Commons",
-      "pie": "Interior de las Macroaulas",
-      "fecha": "",
-      "album": "UACJ"
-    },
-    {
-      "imagen": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Escultura_del_Escudo_de_la_Universidad_Aut%C3%B3noma_de_Ciudad_Ju%C3%A1rez.jpg",
-      "credito": "Foto: Chajofer · CC BY-SA 4.0 · Wikimedia Commons",
-      "pie": "Escultura del escudo de la UACJ",
       "fecha": "",
       "album": "UACJ"
     }
