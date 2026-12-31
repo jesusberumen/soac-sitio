@@ -239,13 +239,18 @@
       "credito": ""
     },
     {
-      "titulo": "Túnel de viento subsónico",
-      "area": "Aerodinámica",
+      "titulo": "Dron agrícola con sistemas inteligentes de riego",
+      "area": "Diseño",
       "estado": "Propuesta",
-      "resumen": "Propuesta de túnel de circuito abierto para medir sustentación y resistencia de perfiles alares fabricados por la comunidad.",
-      "lider": "",
-      "imagen": "",
-      "credito": ""
+      "resumen": "Esta propuesta plantea el diseño y validación de un dron hexacóptero autónomo con inteligencia artificial embarcada (*Edge AI*) y manufactura híbrida de bajo costo (fibra de carbono, polímeros impresos en 3D y tanque de HDPE) para ejecutar riego y aspersión selectiva de precisión sin intervención humana continua, reduciendo los costos operativos y el desperdicio de insumos frente a aviones ligeros y drones teleoperados en regiones agrícolas del norte y sur de México con proyección hacia Estados Unidos y mercados globales, todo respaldado por una estrategia de transferencia tecnológica aeroespacial, patrocinio y marca personal..",
+      "lider": "David Emmanuel Rubio Alcalá.",
+      "imagen": "fotos/40060973d84823f7-1344x756.webp",
+      "credito": "",
+      "encuadre": {
+        "x": 28,
+        "y": 50,
+        "zoom": 1
+      }
     },
     {
       "titulo": "Banco de pruebas de motores eléctricos",
