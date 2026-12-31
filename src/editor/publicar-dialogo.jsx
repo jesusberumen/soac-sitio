@@ -82,7 +82,12 @@ function Paso({ publicacion, hayCambios, publicar, usarReciente, respaldar, cerr
             <Olvidar listo={() => setConClave(false)} />
           </>
         )
-        : <PedirClave alGuardar={() => { setConClave(true); publicar(); }} />}
+        : (
+          <>
+            <PedirClave alGuardar={() => { setConClave(true); publicar(); }} />
+            {malaClave && leerClave() && <button type="button" className="ed-enlace" onClick={() => publicar()}>Probar otra vez con la clave guardada</button>}
+          </>
+        )}
     </>
   );
 }
@@ -96,7 +101,7 @@ function PedirClave({ alGuardar }) {
   const [recordar, setRecordar] = useState(false);
   const guardar = (e) => {
     e.preventDefault();
-    try { guardarClave(clave.trim(), recordar); } catch { guardarClave(clave.trim(), false); } // sin espacio para recordarla
+    try { guardarClave(clave, recordar); } catch { guardarClave(clave, false); } // sin espacio para recordarla
     alGuardar();
   };
   return (

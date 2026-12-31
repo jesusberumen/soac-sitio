@@ -55,6 +55,7 @@ async function simular(pagina, g) {
     if (url.includes('/contents/index.html')) return ruta.fulfill({ headers: cors, body: g.html });
     if (url.includes('/git/trees/padre?recursive=1')) return json({ tree: Object.keys(g.archivos).map((path) => ({ path })) });
     if (url.endsWith('/git/blobs')) {
+      if (g.cortes > 0) { g.cortes--; return ruta.abort('connectionreset'); }
       const f = g.fallar?.(g.blobs.length);
       if (f) return json({ message: f[1] }, f[0]);
       g.blobs.push(cuerpo.content);
@@ -78,7 +79,7 @@ async function simular(pagina, g) {
 const publicar = (pagina, contenido, base = inicial, sinDatos = false) => pagina.evaluate(async ([c, b, sinDatos]) => {
   const avisos = [];
   try {
-    return { avisos, ...await S.publicar({ clave: 'x', contenido: c, bases: [{ huella: S.huella(b), datos: sinDatos ? null : b }], nombres: { eventos: 'Eventos' }, avisar: (t) => avisos.push(t) }) };
+    return { avisos, ...await S.publicar({ clave: 'x', contenido: c, bases: () => [{ huella: S.huella(b), datos: sinDatos ? null : b }], nombres: { eventos: 'Eventos' }, avisar: (t) => avisos.push(t) }) };
   } catch (e) { return { avisos, tipo: e.tipo, mensaje: e.message }; }
 }, [contenido, base, sinDatos]);
 
@@ -213,7 +214,7 @@ const pruebas = {
     const [a, b, dato] = await p.evaluate(async () => [await S.prepararFoto(await archivo(6000, 4000)), await S.prepararFoto(await archivo(500, 300)), lienzo(50, 50).toDataURL('image/png')]);
     const contenido = { ...inicial, inicio: { foto: a }, eventos: [{ foto: a, titulo: 'local: aula 5' }, { foto: b }, { foto: dato }] };
     const r = await publicar(p, contenido);
-    assert.deepEqual(r.avisos.filter((x) => x.startsWith('Subiendo')), [1, 2, 3].map((n) => `Subiendo foto ${n} de 3…`), r.mensaje);
+    assert.deepEqual(r.avisos.filter((x) => /^Subiendo.*…$/.test(x)), [1, 2, 3].map((n) => `Subiendo foto ${n} de 3…`), r.mensaje);
     const id = a.slice(6), m = `fotos/${id}-3840x2560`;
     assert.equal(r.final.inicio.foto, `${m}.webp`);
     assert.equal(r.final.eventos[1].foto, `fotos/${b.slice(6)}-500x300.webp`);
@@ -250,6 +251,18 @@ const pruebas = {
     g.fallar = null;
     const bien = await publicar(p, contenido);
     assert.ok(bien.final, bien.mensaje); assert.equal(g.blobs.length, 4, 'retoma lo ya subido');
+  },
+
+  async 'cortes de internet'(p) {
+    const g = github(); await simular(p, g);
+    const [a, b] = await p.evaluate(async () => [await S.prepararFoto(await archivo(700, 500)), await S.prepararFoto(await archivo(500, 300))]);
+    g.cortes = 2;
+    const r = await publicar(p, { ...inicial, inicio: { foto: a } });
+    assert.ok(r.final, r.mensaje); assert.equal(g.blobs.length, 2); assert.ok(r.avisos.some((x) => /Reintentando/.test(x)));
+    // Al recargar se conserva lo que ya subió.
+    await p.reload();
+    const r2 = await publicar(p, { ...inicial, inicio: { foto: a }, eventos: [{ foto: b }] });
+    assert.ok(r2.final, r2.mensaje); assert.equal(g.blobs.length, 3);
   },
 };
 

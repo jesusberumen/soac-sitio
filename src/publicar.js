@@ -18,7 +18,9 @@ export const ENLACE_CLAVE = 'https://github.com/settings/personal-access-tokens/
 const LLAVE = 'soac-clave-publicacion';
 export const leerClave = () => localStorage.getItem(LLAVE) || sessionStorage.getItem(LLAVE) || '';
 export const olvidarClave = () => { localStorage.removeItem(LLAVE); sessionStorage.removeItem(LLAVE); };
-export const guardarClave = (clave, recordar) => { olvidarClave(); (recordar ? localStorage : sessionStorage).setItem(LLAVE, clave); };
+// Copiada de un mensaje, la clave puede traer texto, espacios o saltos de línea.
+const limpiar = (t) => t.replace(/[^\x21-\x7e]/g, '').match(/github_pat_\w+/)?.[0] || t.replace(/[^\x21-\x7e]/g, '');
+export const guardarClave = (clave, recordar) => { olvidarClave(); (recordar ? localStorage : sessionStorage).setItem(LLAVE, limpiar(clave)); };
 
 // ---------- comparación ----------
 
@@ -55,16 +57,54 @@ export class ErrorPublicar extends Error {
 
 const ESPERAR = 'GitHub pide esperar un momento. Intenta de nuevo en unos minutos.';
 
-async function pedir(clave, ruta, { cuerpo, metodo, crudo } = {}) {
-  let r;
-  try {
-    r = await fetch(API + ruta, {
-      method: metodo || (cuerpo ? 'POST' : 'GET'), cache: 'no-store',
-      headers: { Authorization: `Bearer ${clave}`, Accept: crudo ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' },
-      body: cuerpo && JSON.stringify(cuerpo),
-    });
-  } catch { throw new ErrorPublicar('red', 'No hay conexión con GitHub. Revisa tu internet y vuelve a intentar.'); }
-  if (r.status === 401) throw new ErrorPublicar('clave', 'La clave no es válida o ya venció. Pega una nueva.');
+// Sube un archivo con XMLHttpRequest y no con fetch: Safari corta un fetch que tarda más de un minuto, y una foto pesada
+// con internet lento tarda más. Con un timeout propio ya no aplica ese límite. Solo se rinde si deja de avanzar.
+const SIN_AVANCE = 4 * 60000; // el sistema junta varios megas antes de avisar que avanzó
+const subirArchivo = (url, { method, headers, body }, avance) => new Promise((ok, mal) => {
+  const x = new XMLHttpRequest();
+  let reloj;
+  const contar = () => { clearTimeout(reloj); reloj = setTimeout(() => x.abort(), SIN_AVANCE); };
+  x.open(method, url);
+  for (const k in headers) x.setRequestHeader(k, headers[k]);
+  x.timeout = 30 * 60000;
+  x.upload.onprogress = (e) => { contar(); avance(e.loaded / e.total); };
+  x.onload = () => {
+    const cabeceras = x.getAllResponseHeaders().trim().split(/[\r\n]+/).filter(Boolean).map((l) => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 1).trim()]);
+    ok(new Response(x.responseText, { status: x.status, headers: cabeceras }));
+  };
+  x.onerror = x.onabort = x.ontimeout = () => mal(new Error('red'));
+  x.onloadend = () => clearTimeout(reloj);
+  contar(); x.send(body);
+});
+
+// Un corte breve no detiene la publicación: se espera un poco más cada vez y se repite. Repetir cualquiera de estas
+// peticiones es inofensivo.
+const ESPERAS = [2, 5, 10, 20, 30];
+const pausa = (s) => new Promise((ok) => {
+  const seguir = () => { clearTimeout(t); removeEventListener('online', seguir); ok(); };
+  const t = setTimeout(seguir, s * 1000);
+  addEventListener('online', seguir);
+});
+async function insistir(hacer, alCortarse) {
+  for (const s of [...ESPERAS, null]) {
+    const r = await hacer().catch(() => null);
+    if (r && (r.status < 500 || s === null)) return r;
+    if (s === null) throw new ErrorPublicar('red', 'Se cortó la conexión con GitHub. Tus cambios siguen guardados aquí. Revisa tu internet y pulsa Publicar otra vez: las fotos que ya subieron no se repiten.');
+    alCortarse(); await pausa(s);
+  }
+}
+
+// avance: solo para archivos; recibe de 0 a 1 cuánto se ha subido.
+async function pedir(clave, ruta, { cuerpo, metodo, crudo, avance, alCortarse = () => {} } = {}) {
+  const opciones = {
+    method: metodo || (cuerpo ? 'POST' : 'GET'), cache: 'no-store',
+    headers: { Authorization: `Bearer ${clave}`, Accept: crudo ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' },
+    body: cuerpo && JSON.stringify(cuerpo),
+  };
+  const mandar = () => insistir(() => (avance ? subirArchivo(API + ruta, opciones, avance) : fetch(API + ruta, opciones)), alCortarse);
+  let r = await mandar();
+  if (r.status === 401) { await pausa(2); r = await mandar(); } // a veces GitHub rechaza una clave buena por un momento
+  if (r.status === 401) throw new ErrorPublicar('clave', 'GitHub no aceptó la clave: está incompleta, ya venció o la borraron. Tus cambios siguen guardados aquí.');
   if (r.status === 429 || (r.status === 403 && (r.headers.get('x-ratelimit-remaining') === '0' || r.headers.get('retry-after')))) throw new ErrorPublicar('limite', ESPERAR);
   // El límite por muchas subidas seguidas a veces solo se reconoce por el texto.
   if (r.status === 403 && /rate limit/i.test(await r.text())) throw new ErrorPublicar('limite', ESPERAR);
@@ -78,12 +118,17 @@ async function pedir(clave, ruta, { cuerpo, metodo, crudo } = {}) {
 const EXTENSION = { jpeg: 'jpg', png: 'png', webp: 'webp', gif: 'gif', 'svg+xml': 'svg' };
 const FOTO = /^data:image\/(jpeg|png|webp|gif|svg\+xml);base64,(.+)$/s;
 
-// Archivos ya subidos en esta visita: si la publicación se corta, el siguiente intento sigue donde se quedó.
+// Archivos ya subidos en esta visita: si la publicación se corta, el siguiente intento sigue donde se quedó, aunque se recargue.
+const SUBIDOS = 'soac-subidos';
 const subidos = new Map();
+try { for (const x of JSON.parse(sessionStorage.getItem(SUBIDOS)) || []) subidos.set(...x); } catch { /* se suben otra vez */ }
+const recordarSubidos = () => { try { sessionStorage.setItem(SUBIDOS, JSON.stringify([...subidos])); } catch { /* quedan en memoria */ } };
 
 // Sube las fotos nuevas y devuelve el contenido con sus rutas. Cada foto «local:» son varios archivos:
 // el máster (el que queda en el contenido) y sus versiones chicas, con el nombre que espera fotos.js.
-async function subirFotos({ clave, contenido, padre, nombres, avisar }) {
+async function subirFotos({ clave, contenido, padre, nombres, avisar: mostrar }) {
+  let ultimo;
+  const avisar = (t) => { if (t !== ultimo) mostrar(ultimo = t); }; // el avance llega muchas veces por segundo
   const rutas = new Map(), archivos = [], pendientes = [];
   const locales = buscarTextos(contenido, esLocal);
   const enSitio = new Set(locales.length ? (await pedir(clave, `/git/trees/${padre}?recursive=1`)).tree.map((x) => x.path) : []);
@@ -99,20 +144,31 @@ async function subirFotos({ clave, contenido, padre, nombres, avisar }) {
   }
   for (const dato of buscarTextos(contenido, (v) => FOTO.test(v))) pendientes.push({ dato });
 
-  const subir = async (base64) => (await pedir(clave, '/git/blobs', { cuerpo: { content: base64, encoding: 'base64' } })).sha;
+  const subir = async (base64, texto, desde, peso) => (await pedir(clave, '/git/blobs', {
+    cuerpo: { content: base64, encoding: 'base64' },
+    avance: (x) => avisar(`${texto} ${Math.floor((desde + x * peso) * 100)} %`),
+    alCortarse: () => avisar(`${texto} La conexión se cortó. Reintentando…`),
+  })).sha;
   const agregar = (path, sha) => archivos.push({ path, mode: '100644', type: 'blob', sha });
   for (const [i, { ref, partes, dato }] of pendientes.entries()) {
-    avisar(`Subiendo foto ${i + 1} de ${pendientes.length}…`);
+    const texto = `Subiendo foto ${i + 1} de ${pendientes.length}…`;
+    avisar(texto);
     if (dato) {
       const [, tipo, base64] = dato.match(FOTO);
-      const sha = await subir(base64);
+      const sha = await subir(base64, texto, 0, 1);
       rutas.set(dato, `fotos/${sha.slice(0, 16)}.${EXTENSION[tipo]}`);
       agregar(rutas.get(dato), sha);
-    } else for (const { path, blob } of partes) {
+      continue;
+    }
+    const total = partes.reduce((n, x) => n + x.blob.size, 0);
+    let van = 0;
+    for (const { path, blob } of partes) {
       if (!subidos.has(path)) {
         const url = await aDataURL(blob).catch(() => { throw fotoPerdida(contenido, ref, nombres); });
-        subidos.set(path, await subir(url.split(',')[1]));
+        subidos.set(path, await subir(url.split(',')[1], texto, van / total, blob.size / total));
+        recordarSubidos();
       }
+      van += blob.size;
       agregar(path, subidos.get(path));
     }
   }
@@ -143,18 +199,21 @@ export async function publicar(opciones) {
   }
 }
 
-// bases: publicaciones de las que parte el contenido. huella dice cuál es y datos, qué tenía de ella el borrador. Si el sitio ya tiene otra, se junta lo de ambos.
+// bases: función que da las publicaciones de las que parte el contenido: huella dice cuál es y datos,
+// qué tenía de ella el borrador. Si el sitio ya tiene otra, se junta lo de ambos.
 // Si los dos cambiaron lo mismo se detiene con un error 'conflicto' y sus choques; elecciones los resuelve (ver juntar.js).
 // Devuelve final, lo que quedó en el sitio, y junto, lo mismo con las fotos como están en este navegador;
 // datos es lo que se mandó, sin lo ajeno.
-async function intentar({ clave, contenido, bases, elecciones, forzar, nombres = {}, avisar = () => {}, alIntentar = () => {} }) {
+async function intentar({ clave, contenido, bases: partida, elecciones, forzar, nombres = {}, avisar = () => {}, alIntentar = () => {} }) {
+  const alCortarse = () => avisar('No hay conexión con GitHub. Reintentando…');
   avisar('Conectando con GitHub…');
-  const padre = (await pedir(clave, `/git/ref/heads/${REPO.rama}`)).object.sha;
+  const padre = (await pedir(clave, `/git/ref/heads/${REPO.rama}`, { alCortarse })).object.sha;
   // El código sale del repositorio y no de esta pestaña, que puede tener una versión vieja.
   const actual = leerSitio(await pedir(clave, `/contents/index.html?ref=${padre}`, { crudo: true }));
   const reciente = actual.contenido, nombrar = (k) => nombres[k] || k;
   const distintas = (a, b) => Object.keys({ ...a, ...b }).filter((k) => !iguales(a[k], b[k])).map(nombrar);
   let junto = contenido, ajenas = [];
+  const bases = partida(); // en cada intento: el anterior pudo llegar aunque no se supiera
   const misma = bases.find((b) => b.huella === huella(reciente));
   // Aunque sea la misma, al borrador le puede faltar lo ajeno que se juntó al enviarla.
   if (!forzar && !(misma && (!misma.datos || iguales(misma.datos, reciente)))) {
@@ -170,14 +229,16 @@ async function intentar({ clave, contenido, bases, elecciones, forzar, nombres =
 
   avisar('Guardando cambios…');
   const { tree } = await pedir(clave, `/git/commits/${padre}`);
+  // Si GitHub ya descartó un archivo que nadie usaba, el siguiente intento lo sube de nuevo.
+  const olvidar = (e) => { if (e.tipo === 'choque') { subidos.clear(); recordarSubidos(); } throw e; };
   const arbol = await pedir(clave, '/git/trees', { cuerpo: { base_tree: tree.sha, tree: [
     ...archivos,
     { path: 'src/contenido.json', mode: '100644', type: 'blob', content: JSON.stringify(final, null, 2) + '\n' },
     { path: 'index.html', mode: '100644', type: 'blob', content: armarSitio(final, actual) },
-  ] } });
+  ] } }).catch(olvidar);
   const commit = await pedir(clave, '/git/commits', { cuerpo: { message: `Actualizar desde el panel: ${distintas(final, reciente).join(', ')}`, tree: arbol.sha, parents: [padre] } });
   alIntentar({ huella: huella(final), datos });
-  await pedir(clave, `/git/refs/heads/${REPO.rama}`, { metodo: 'PATCH', cuerpo: { sha: commit.sha, force: false } });
+  await pedir(clave, `/git/refs/heads/${REPO.rama}`, { metodo: 'PATCH', alCortarse, cuerpo: { sha: commit.sha, force: false } });
   return listo;
 }
 
