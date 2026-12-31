@@ -230,17 +230,22 @@
   ],
   "proyectos": [
     {
-      "titulo": "UAV de ala fija para inspección",
+      "titulo": "UAV de respuesta rápida y fijación de objetivos (seguridad ciudadana)",
       "area": "Diseño y estructuras",
       "estado": "Propuesta",
-      "resumen": "Propuesta de aeronave no tripulada para inspeccionar líneas y cultivos en zonas abiertas de Chihuahua, con ala desmontable para transportarla en auto.",
-      "lider": "",
-      "imagen": "",
-      "credito": ""
+      "resumen": "> Proyecto de ingeniería aeroespacial y visión artificial enfocado en el desarrollo de un UAV híbrido VTOL de respuesta rápida (hasta 150 km/h) para inspección ciudadana, verificación de incidentes y seguimiento autónomo de vehículos y transeúntes. Diseñado para operar desde redes modulares de despliegue automatizado con cobertura traslapada, el sistema integra un gimbal estabilizado EO/IR con telémetro láser y cómputo en el borde para entregar telemetría georreferenciada, re-identificación persistente tras oclusiones y video cifrado en tiempo real a centros de despacho, reduciendo falsas alarmas, tiempos de reacción y exposición de unidades en tierra en distintos entornos municipales, estatales e internacionales.",
+      "lider": "David Emmanuel Rubio Alcalá.",
+      "imagen": "fotos/dd91dcbdf3b750c1-1344x756.webp",
+      "credito": "",
+      "encuadre": {
+        "x": 20,
+        "y": 50,
+        "zoom": 1
+      }
     },
     {
       "titulo": "Dron agrícola con sistemas inteligentes de riego",
-      "area": "Diseño",
+      "area": "Diseño y estructuras",
       "estado": "Propuesta",
       "resumen": "Esta propuesta plantea el diseño y validación de un dron hexacóptero autónomo con inteligencia artificial embarcada (*Edge AI*) y manufactura híbrida de bajo costo (fibra de carbono, polímeros impresos en 3D y tanque de HDPE) para ejecutar riego y aspersión selectiva de precisión sin intervención humana continua, reduciendo los costos operativos y el desperdicio de insumos frente a aviones ligeros y drones teleoperados en regiones agrícolas del norte y sur de México con proyección hacia Estados Unidos y mercados globales, todo respaldado por una estrategia de transferencia tecnológica aeroespacial, patrocinio y marca personal..",
       "lider": "David Emmanuel Rubio Alcalá.",
