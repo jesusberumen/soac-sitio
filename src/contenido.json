@@ -651,6 +651,33 @@
             "y": 100,
             "zoom": 1
           }
+        },
+        {
+          "imagen": "fotos/b777f35cb84555dc-720x1280.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 50,
+            "y": 55,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/a2c649241accda48-1280x720.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 48,
+            "y": 50,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/4c5689346a38b8bc-720x1280.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 50,
+            "y": 100,
+            "zoom": 1
+          }
         }
       ],
       "encuadre": {
