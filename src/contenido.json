@@ -852,6 +852,200 @@
       "imagen": "fotos/82d382929098a00a-512x512.webp",
       "credito": "Feria Aeroespacial México",
       "fotos": []
+    },
+    {
+      "titulo": "Congreso Internacional de las Fronteras de las Ingenierias",
+      "fecha": "2026-11-18",
+      "fechaFin": "2026-11-20",
+      "hora": "",
+      "lugar": "Instituto de Ingeniería y Tecnología, UACJ",
+      "tipo": "Congreso",
+      "descripcion": "En las instalaciones del instituto se llevaron a cabo actividades en el marco del CIFIN para enriquecer la calidad académica de los estudiantes de ingeniería, fue organizado por un comité directivo bajo el mando de la dirección del mismo. En el itinerario se registraron, conferencias de alto valor, talleres, cursos así como una carrera de drones y un hackaton abiertos a la comunidad estudiantil.\nDurante el evento, la astronauta análoga nombrada ciudadana del año en el Estado de México, Karen Guerrero, impartió su conferencia titulada: \"Houston, tenemos un problema, cambiemos nuestra orbita\" en las macro aulas donde decenas de asistentes pudieron aprender sobre la adaptación en situaciones adversas.",
+      "enlace": "",
+      "imagen": "fotos/44f1c9e2abc58c52-1280x1024.webp",
+      "credito": "",
+      "fotos": [
+        {
+          "imagen": "fotos/b91e78961a082666-1080x1080.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 50,
+            "y": 50,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/c25b8874097555e0-960x1280.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 46,
+            "y": 0,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/c1f5ff078d9581d3-960x1280.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 50,
+            "y": 52,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/802e7d2831a13210-1080x1080.webp",
+          "pie": ""
+        },
+        {
+          "imagen": "fotos/e2464af274867c96-644x966.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 50,
+            "y": 27,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/5ca51b0ea6f20ace-960x1280.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 50,
+            "y": 5,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/f3356801e3617619-960x1280.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 50,
+            "y": 0,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/387126b08c406778-960x1280.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 50,
+            "y": 0,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/e2918b58abc50d98-1280x758.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 80,
+            "y": 50,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/320c6fbeb4a3d872-1280x758.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 80,
+            "y": 50,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/5c2fe7440443932c-1280x758.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 80,
+            "y": 50,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/17be7ac61dc63b4a-1280x758.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 80,
+            "y": 50,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/ecfb675f0a242137-1280x758.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 80,
+            "y": 50,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/dcd4c42911c66549-1280x758.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 80,
+            "y": 50,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/e3d88baa3cd483da-1280x758.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 80,
+            "y": 50,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/af1789132c2ad383-1280x758.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 80,
+            "y": 50,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/886ce789e375a111-960x1280.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 50,
+            "y": 0,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/871e08c01b8cd758-720x1280.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 50,
+            "y": 49,
+            "zoom": 1
+          }
+        },
+        {
+          "imagen": "fotos/887c5ef700107b7f-720x1280.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 10,
+            "y": 32,
+            "zoom": 1.05
+          }
+        },
+        {
+          "imagen": "fotos/2769bf645170d9f4-720x1280.webp",
+          "pie": "",
+          "encuadre": {
+            "x": 100,
+            "y": 50,
+            "zoom": 1.05
+          }
+        }
+      ],
+      "encuadre": {
+        "x": 50,
+        "y": 81,
+        "zoom": 1
+      }
     }
   ],
   "comunidad": {
